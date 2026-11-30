@@ -1,311 +1,330 @@
-'use strict';
-
-const BASE = 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-';
-
-// As faixas são instrumentais; as letras são textos originais de demonstração.
-const SONGS = [
-  { id: 1, title: 'Travessia', lyrics: 'Abro a porta, vejo a estrada\nO sol me chama pra seguir\nDeixo o peso na calçada\nHoje eu começo a partir' },
-  { id: 2, title: 'Deserto Laranja', lyrics: 'Areia quente sob os pés\nO céu em brasa no horizonte\nEu sigo firme, passo a passo\nAté achar a minha fonte' },
-  { id: 3, title: 'Mar Aberto', lyrics: 'A onda grande se levanta\nMeu coração não vai parar\nQuem tem coragem e esperança\nEncontra um jeito de passar' },
-  { id: 4, title: 'Noite de Fogo', lyrics: 'Na escuridão brilha uma chama\nQue não me deixa me perder\nÉ luz que guia e que me chama\nAté o dia amanhecer' },
-  { id: 5, title: 'Nova Terra', lyrics: 'Depois de tanto caminhar\nJá sinto o cheiro do jardim\nHá um lugar pra descansar\nE um recomeço para mim' },
-  { id: 6, title: 'Liberdade', lyrics: 'Soltei as velhas correntes\nO vento agora é meu irmão\nCanto bem alto, sigo em frente\nCom o futuro em minhas mãos' }
-].map(song => ({ ...song, artist: 'SoundHelix (demo)', url: BASE + song.id + '.mp3' }));
-
-const STORAGE_KEY = 'exodus.playlists.v1';
-const $ = id => document.getElementById(id);
-const audio = $('audio');
-
-let playlists = loadPlaylists();
-let queue = SONGS.map(s => s.id);
-let currentId = null;
-let openPlaylistId = null;
-let seeking = false;
-let toastTimer = null;
-
-/* ---------- Utilidades ---------- */
-
-function loadPlaylists() {
-  try {
-    const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return Array.isArray(data) ? data : [];
-  } catch (e) {
-    return [];
-  }
+:root {
+  --bg: #0D0D0D;
+  --surface: #181818;
+  --surface-2: #242424;
+  --accent: #FF6B00;
+  --text: #FFFFFF;
+  --muted: #A7A7A7;
 }
 
-function savePlaylists() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(playlists));
-  } catch (e) {
-    toast('Não foi possível salvar a playlist.');
-  }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
-function toast(message) {
-  $('toast').textContent = message;
-  $('toast').hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 2500);
+[hidden] { display: none !important; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, Roboto, sans-serif;
+  user-select: none;
 }
 
-function normalize(text) {
-  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+button, input, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg);
+  padding: calc(env(safe-area-inset-top) + 12px) 16px 10px;
 }
 
-function formatTime(seconds) {
-  if (!Number.isFinite(seconds)) return '0:00';
-  const m = Math.floor(seconds / 60);
-  const s = String(Math.floor(seconds % 60)).padStart(2, '0');
-  return m + ':' + s;
+.brand {
+  color: var(--accent);
+  font-size: 1.6rem;
+  margin-bottom: 10px;
 }
 
-function element(tag, className, text) {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  if (text !== undefined) el.textContent = text;
-  return el;
+.row-form {
+  display: flex;
+  gap: 8px;
 }
 
-function createRow(icon, title, subtitle, onClick) {
-  const li = element('li', 'item');
-  const main = element('button', 'item-main');
-  const info = element('div', 'info');
-  info.append(element('strong', '', title), element('span', '', subtitle));
-  main.append(element('div', 'cover', icon), info);
-  main.addEventListener('click', onClick);
-  li.append(main);
-  return li;
+input[type="search"], input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface-2);
+  border: 2px solid transparent;
+  border-radius: 24px;
+  padding: 10px 16px;
+  outline: none;
+  user-select: text;
 }
 
-function createAction(label, ariaLabel, onClick) {
-  const button = element('button', 'icon-btn', label);
-  button.setAttribute('aria-label', ariaLabel);
-  button.addEventListener('click', onClick);
-  return button;
+input[type="search"]:focus, input[type="text"]:focus, textarea:focus {
+  border-color: var(--accent);
 }
 
-function createSongRow(song, getQueue, action) {
-  const row = createRow('♪', song.title, song.artist, () => playSong(song.id, getQueue()));
-  row.dataset.songId = song.id;
-  row.classList.toggle('playing', song.id === currentId);
-  row.append(action);
-  return row;
+main { padding: 4px 16px 260px; }
+h2 { font-size: 1.1rem; margin: 8px 0 12px; }
+.list { list-style: none; }
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
 }
 
-/* ---------- Telas ---------- */
-
-function renderSongs() {
-  const term = normalize($('search').value.trim());
-  const found = SONGS.filter(s => normalize(s.title + ' ' + s.artist).includes(term));
-  $('song-list').replaceChildren(...found.map(song =>
-    createSongRow(
-      song,
-      () => found.map(s => s.id),
-      createAction('+', 'Adicionar à playlist', () => openModal(song.id))
-    )
-  ));
-  $('empty-search').hidden = found.length > 0;
+.item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
 }
 
-function renderPlaylists() {
-  const playlist = playlists.find(p => p.id === openPlaylistId);
-  $('playlists-overview').hidden = Boolean(playlist);
-  $('playlist-detail').hidden = !playlist;
-
-  if (!playlist) {
-    $('playlist-list').replaceChildren(...playlists.map(p =>
-      createRow('≡', p.name, p.songs.length + ' música(s)', () => {
-        openPlaylistId = p.id;
-        renderPlaylists();
-      })
-    ));
-    $('empty-playlists').hidden = playlists.length > 0;
-    return;
-  }
-
-  $('detail-title').textContent = playlist.name;
-  const songs = playlist.songs.map(id => SONGS.find(s => s.id === id)).filter(Boolean);
-  $('detail-list').replaceChildren(...songs.map(song =>
-    createSongRow(
-      song,
-      () => songs.map(s => s.id),
-      createAction('×', 'Remover da playlist', () => {
-        playlist.songs = playlist.songs.filter(id => id !== song.id);
-        savePlaylists();
-        renderPlaylists();
-      })
-    )
-  ));
-  $('empty-detail').hidden = songs.length > 0;
+.cover {
+  width: 80px;
+  height: 45px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--accent), #3A1800);
 }
 
-function openModal(songId) {
-  if (playlists.length === 0) {
-    toast('Crie uma playlist primeiro.');
-    showView('playlists');
-    return;
-  }
-  $('modal-list').replaceChildren(...playlists.map(p =>
-    createRow('≡', p.name, p.songs.length + ' música(s)', () => {
-      if (p.songs.includes(songId)) {
-        toast('Essa música já está na playlist.');
-      } else {
-        p.songs.push(songId);
-        savePlaylists();
-        renderPlaylists();
-        toast('Adicionada a ' + p.name);
-      }
-      $('modal').hidden = true;
-    })
-  ));
-  $('modal').hidden = false;
+.info { min-width: 0; }
+
+.info strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.92rem;
 }
 
-function showView(name) {
-  $('view-home').hidden = name !== 'home';
-  $('view-playlists').hidden = name !== 'playlists';
-  document.querySelectorAll('.tab').forEach(tab => {
-    tab.classList.toggle('active', tab.dataset.view === name);
-  });
-  if (name === 'playlists') {
-    openPlaylistId = null;
-    renderPlaylists();
-  }
-  window.scrollTo(0, 0);
+.info span, .now strong, .now span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* ---------- Player ---------- */
+.info span, .now span { color: var(--muted); font-size: 0.82rem; }
+.item.playing strong { color: var(--accent); }
 
-function playSong(id, newQueue) {
-  const song = SONGS.find(s => s.id === id);
-  if (!song) return;
-  if (newQueue) queue = newQueue;
-  currentId = id;
-  audio.src = song.url;
-  $('now-title').textContent = song.title;
-  $('now-artist').textContent = song.artist;
-  $('lyrics-title').textContent = song.title;
-  $('lyrics-text').textContent = song.lyrics;
-  $('time-total').textContent = '0:00';
-  updateProgress(0, 0);
-  document.querySelectorAll('[data-song-id]').forEach(row => {
-    row.classList.toggle('playing', Number(row.dataset.songId) === id);
-  });
-  startAudio();
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  font-size: 1.5rem;
+  color: var(--accent);
 }
 
-function startAudio() {
-  audio.play().catch(error => {
-    if (error.name !== 'AbortError') toast('Não foi possível tocar. Verifique a internet.');
-  });
+.empty {
+  color: var(--muted);
+  text-align: center;
+  padding: 24px 0;
 }
 
-function togglePlay() {
-  if (currentId === null) {
-    playSong(queue[0]);
-  } else if (audio.error) {
-    playSong(currentId);
-  } else if (audio.paused) {
-    startAudio();
-  } else {
-    audio.pause();
-  }
+.btn {
+  background: var(--accent);
+  color: #0D0D0D;
+  font-weight: 700;
+  border-radius: 24px;
+  padding: 10px 18px;
 }
 
-function skip(step) {
-  if (queue.length === 0) return;
-  const index = queue.indexOf(currentId);
-  const next = index === -1 ? 0 : (index + step + queue.length) % queue.length;
-  playSong(queue[next]);
+.btn-outline {
+  background: none;
+  color: var(--accent);
+  border: 2px solid var(--accent);
+  margin-top: 16px;
+  width: 100%;
 }
 
-function updatePlayIcon() {
-  $('icon-play').style.display = audio.paused ? '' : 'none';
-  $('icon-pause').style.display = audio.paused ? 'none' : '';
-  $('btn-play').setAttribute('aria-label', audio.paused ? 'Tocar' : 'Pausar');
+.link { color: var(--accent); padding: 8px 0; }
+
+.bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  background: var(--surface);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
-function updateProgress(current, duration) {
-  const ratio = duration > 0 ? current / duration : 0;
-  $('seek').value = Math.round(ratio * 1000);
-  $('seek').style.setProperty('--progress', ratio * 100 + '%');
-  $('time-current').textContent = formatTime(current);
+/* Com o teclado aberto, o player não cobre os campos de texto */
+body.typing .bottom { position: static; }
+body.typing main { padding-bottom: 16px !important; }
+
+.lyrics-panel {
+  max-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  padding: 0 16px;
+  background: var(--surface-2);
+  text-align: center;
+  transition: max-height 0.3s ease, visibility 0.3s;
 }
 
-/* ---------- Eventos ---------- */
+.lyrics-panel.open {
+  max-height: 30vh;
+  visibility: visible;
+}
 
-$('search').addEventListener('input', () => {
-  showView('home');
-  renderSongs();
-});
+.lyrics-panel h3 {
+  color: var(--accent);
+  font-size: 0.95rem;
+  margin: 10px 0 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
-document.querySelectorAll('.tab').forEach(tab => {
-  tab.addEventListener('click', () => showView(tab.dataset.view));
-});
+.lyrics-panel textarea {
+  width: 100%;
+  height: 20vh;
+  resize: none;
+  background: var(--bg);
+  border: 2px solid transparent;
+  border-radius: 12px;
+  padding: 10px;
+  line-height: 1.6;
+  text-align: center;
+  outline: none;
+  user-select: text;
+}
 
-$('playlist-form').addEventListener('submit', event => {
-  event.preventDefault();
-  const name = $('playlist-name').value.trim();
-  if (!name) return;
-  playlists.push({ id: Date.now(), name, songs: [] });
-  savePlaylists();
-  $('playlist-name').value = '';
-  $('playlist-name').blur();
-  renderPlaylists();
-});
+.player {
+  border-top: 2px solid var(--accent);
+  padding: 2px 16px 6px;
+}
 
-$('btn-back').addEventListener('click', () => {
-  openPlaylistId = null;
-  renderPlaylists();
-});
+.lyrics-toggle {
+  display: block;
+  margin: 0 auto;
+  padding: 4px 16px;
+  color: var(--accent);
+  font-size: 0.8rem;
+}
 
-$('btn-delete').addEventListener('click', () => {
-  if (!confirm('Excluir esta playlist?')) return;
-  playlists = playlists.filter(p => p.id !== openPlaylistId);
-  openPlaylistId = null;
-  savePlaylists();
-  renderPlaylists();
-});
+/* O player do YouTube precisa ter pelo menos 200x200 px */
+.video-box {
+  width: 100%;
+  max-width: 356px;
+  height: 200px;
+  margin: 0 auto 6px;
+  background: #000;
+  border: 1px solid var(--accent);
+}
 
-$('modal-close').addEventListener('click', () => { $('modal').hidden = true; });
+.video-box iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
 
-$('btn-play').addEventListener('click', togglePlay);
-$('btn-prev').addEventListener('click', () => skip(-1));
-$('btn-next').addEventListener('click', () => skip(1));
+.now { text-align: center; }
 
-$('btn-lyrics').addEventListener('click', () => {
-  const open = $('lyrics-panel').classList.toggle('open');
-  $('btn-lyrics').textContent = open ? 'Letra ▼' : 'Letra ▲';
-  $('btn-lyrics').setAttribute('aria-expanded', String(open));
-});
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
 
-$('seek').addEventListener('input', () => {
-  seeking = true;
-  const ratio = $('seek').value / 1000;
-  $('seek').style.setProperty('--progress', ratio * 100 + '%');
-  if (Number.isFinite(audio.duration)) {
-    $('time-current').textContent = formatTime(ratio * audio.duration);
-  }
-});
+#seek {
+  --progress: 0%;
+  flex: 1;
+  height: 24px;
+  appearance: none;
+  background: transparent;
+}
 
-$('seek').addEventListener('change', () => {
-  if (Number.isFinite(audio.duration)) {
-    audio.currentTime = ($('seek').value / 1000) * audio.duration;
-  }
-  seeking = false;
-});
+#seek::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) var(--progress), #444 var(--progress));
+}
 
-audio.addEventListener('play', updatePlayIcon);
-audio.addEventListener('pause', updatePlayIcon);
-audio.addEventListener('ended', () => skip(1));
-audio.addEventListener('error', () => toast('Áudio indisponível. Verifique a internet.'));
-audio.addEventListener('loadedmetadata', () => {
-  $('time-total').textContent = formatTime(audio.duration);
-});
-audio.addEventListener('timeupdate', () => {
-  if (!seeking) updateProgress(audio.currentTime, audio.duration);
-});
+#seek::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
 
-renderSongs();
-renderPlaylists();
+.controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+}
+
+.controls button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+
+.controls svg { width: 28px; height: 28px; fill: currentColor; }
+
+.controls .play {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #0D0D0D;
+}
+
+.tabs {
+  display: flex;
+  border-top: 1px solid var(--surface-2);
+}
+
+.tab {
+  flex: 1;
+  padding: 10px;
+  color: var(--muted);
+}
+
+.tab.active { color: var(--accent); font-weight: 700; }
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.sheet {
+  width: 100%;
+  max-height: 70vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border-radius: 16px 16px 0 0;
+  padding: 20px 16px calc(env(safe-area-inset-bottom) + 20px);
+}
+
+.toast {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  width: max-content;
+  max-width: 90%;
+  background: var(--accent);
+  color: #0D0D0D;
+  font-weight: 600;
+  border-radius: 24px;
+  padding: 10px 18px;
+}
