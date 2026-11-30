@@ -1,0 +1,9 @@
+{
+  "appId": "com.exodus.music",
+  "appName": "Exodus",
+  "webDir": "www",
+  "backgroundColor": "#0D0D0D",
+  "android": {
+    "backgroundColor": "#0D0D0D"
+  }
+}
