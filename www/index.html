@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#0D0D0D">
   <title>Êxodus</title>
   <link rel="stylesheet" href="style.css">
@@ -10,20 +11,23 @@
 <body>
   <header class="topbar">
     <h1 class="brand">Êxodus</h1>
-    <input id="search" type="search" placeholder="Buscar música ou artista" autocomplete="off" aria-label="Buscar">
+    <form id="search-form" class="row-form">
+      <input id="search" type="search" placeholder="Buscar música no YouTube" autocomplete="off" enterkeyhint="search" aria-label="Buscar">
+      <button type="submit" class="btn">Buscar</button>
+    </form>
   </header>
 
-  <main>
+  <main id="main">
     <section id="view-home">
-      <h2>Músicas</h2>
-      <ul id="song-list" class="list"></ul>
-      <p id="empty-search" class="empty" hidden>Nenhuma música encontrada.</p>
+      <h2>Resultados do YouTube</h2>
+      <p id="status" class="empty">Busque uma música para começar.</p>
+      <ul id="result-list" class="list"></ul>
     </section>
 
     <section id="view-playlists" hidden>
       <div id="playlists-overview">
         <h2>Suas playlists</h2>
-        <form id="playlist-form" class="playlist-form">
+        <form id="playlist-form" class="row-form">
           <input id="playlist-name" type="text" maxlength="40" placeholder="Nome da nova playlist" required>
           <button type="submit" class="btn">Criar</button>
         </form>
@@ -35,24 +39,28 @@
         <button id="btn-back" class="link">‹ Voltar</button>
         <h2 id="detail-title"></h2>
         <ul id="detail-list" class="list"></ul>
-        <p id="empty-detail" class="empty">Playlist vazia. Toque em + em uma música para adicioná-la.</p>
+        <p id="empty-detail" class="empty">Playlist vazia. Toque em + em um resultado da busca.</p>
         <button id="btn-delete" class="btn btn-outline">Excluir playlist</button>
       </div>
     </section>
   </main>
 
-  <div class="bottom">
+  <div id="bottom" class="bottom">
     <div id="lyrics-panel" class="lyrics-panel">
       <h3 id="lyrics-title">Letra</h3>
-      <p id="lyrics-text">Escolha uma música.</p>
+      <textarea id="lyrics-text" placeholder="Toque uma música e cole a letra aqui. Ela é salva automaticamente." disabled></textarea>
     </div>
 
     <div class="player">
       <button id="btn-lyrics" class="lyrics-toggle" aria-expanded="false">Letra ▲</button>
 
+      <div id="video-box" class="video-box" hidden>
+        <div id="yt-player"></div>
+      </div>
+
       <div class="now">
         <strong id="now-title">Nada tocando</strong>
-        <span id="now-artist">Toque em uma música</span>
+        <span id="now-channel">Busque e toque em uma música</span>
       </div>
 
       <div class="progress">
@@ -91,7 +99,6 @@
 
   <div id="toast" class="toast" hidden></div>
 
-  <audio id="audio" preload="metadata"></audio>
   <script src="app.js"></script>
 </body>
 </html>
