@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Cada pessoa só lê e grava o próprio documento. Todo o resto é negado.
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isValidUser(uid);
+    }
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isValidUser(uid) {
+      let d = request.resource.data;
+      let fields = ['uid', 'email', 'nickname', 'avatarUrl', 'generosMusicais',
+                    'historicoPesquisas', 'preferencias', 'criadoEm', 'atualizadoEm'];
+      return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
+        && d.uid == uid
+        && d.email == request.auth.token.email
+        && d.nickname is string
+        && d.nickname.size() >= 3 && d.nickname.size() <= 20
+        && d.nickname.matches('^[\\p{L}\\p{N}_.]+$')
+        && d.avatarUrl is string && d.avatarUrl.size() <= 2048
+        && d.generosMusicais is list && d.generosMusicais.size() <= 5
+        && d.historicoPesquisas is list && d.historicoPesquisas.size() <= 50
+        && d.preferencias is map
+        && d.criadoEm is timestamp
+        && d.atualizadoEm == request.time;
+    }
+  }
+}
