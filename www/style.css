@@ -1,278 +1,464 @@
-:root {
-  --bg: #0D0D0D;
-  --surface: #181818;
-  --surface-2: #242424;
-  --accent: #FF6B00;
-  --text: #FFFFFF;
-  --muted: #A7A7A7;
+'use strict';
+
+/* ---------- Configuração ---------- */
+
+const API_KEY = 'AIzaSyBk_H2a2DABUzWhjMs0PqafrWZMcMtK08M';
+const SEARCH_URL = 'https://www.googleapis.com/youtube/v3/search';
+const PLAYLISTS_KEY = 'exodus.playlists.v2';
+const LYRICS_KEY = 'exodus.lyrics.v1';
+
+const $ = id => document.getElementById(id);
+
+/* ---------- Estado ---------- */
+
+let playlists = load(PLAYLISTS_KEY, []);
+let lyrics = load(LYRICS_KEY, {});
+let results = [];
+let queue = [];
+let current = null;
+let openPlaylistId = null;
+let player = null;
+let playerReady = false;
+let seeking = false;
+let errorCount = 0;
+let searchNumber = 0;
+let toastTimer = null;
+const searchCache = new Map();
+
+/* ---------- Utilidades ---------- */
+
+function load(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) || fallback;
+  } catch (e) {
+    return fallback;
+  }
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  -webkit-tap-highlight-color: transparent;
+function save(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    toast('Não foi possível salvar no aparelho.');
+  }
 }
 
-[hidden] { display: none !important; }
-
-body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: system-ui, Roboto, sans-serif;
-  user-select: none;
+function toast(message) {
+  $('toast').textContent = message;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3000);
 }
 
-button, input { font: inherit; color: inherit; }
-button { background: none; border: 0; cursor: pointer; }
-
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  background: var(--bg);
-  padding: calc(env(safe-area-inset-top) + 12px) 16px 12px;
+function decodeHtml(text) {
+  return new DOMParser().parseFromString(text, 'text/html').documentElement.textContent;
 }
 
-.brand {
-  color: var(--accent);
-  font-size: 1.6rem;
-  margin-bottom: 10px;
+function formatTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = String(Math.floor(seconds % 60)).padStart(2, '0');
+  return h > 0 ? h + ':' + String(m).padStart(2, '0') + ':' + s : m + ':' + s;
 }
 
-input[type="search"], input[type="text"] {
-  width: 100%;
-  background: var(--surface-2);
-  border: 2px solid transparent;
-  border-radius: 24px;
-  padding: 10px 16px;
-  outline: none;
-  user-select: text;
+function element(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
 }
 
-input[type="search"]:focus, input[type="text"]:focus { border-color: var(--accent); }
+/* ---------- Linhas das listas ---------- */
 
-main { padding: 4px 16px 260px; }
-h2 { font-size: 1.2rem; margin: 8px 0 12px; }
-.list { list-style: none; }
-
-.item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 0;
+function createRow(cover, title, subtitle, onClick) {
+  const li = element('li', 'item');
+  const main = element('button', 'item-main');
+  const info = element('div', 'info');
+  info.append(element('strong', '', title), element('span', '', subtitle));
+  main.append(cover, info);
+  main.addEventListener('click', onClick);
+  li.append(main);
+  return li;
 }
 
-.item-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  text-align: left;
+function createVideoRow(video, list, actionLabel, actionName, onAction) {
+  const image = element('img', 'cover');
+  image.src = video.thumb;
+  image.alt = '';
+  image.loading = 'lazy';
+
+  const row = createRow(image, video.title, video.channel, () => {
+    errorCount = 0;
+    playVideo(video, list.slice());
+  });
+  row.dataset.videoId = video.videoId;
+  row.classList.toggle('playing', current !== null && current.videoId === video.videoId);
+
+  const action = element('button', 'icon-btn', actionLabel);
+  action.setAttribute('aria-label', actionName);
+  action.addEventListener('click', onAction);
+  row.append(action);
+  return row;
 }
 
-.cover {
-  width: 48px;
-  height: 48px;
-  flex-shrink: 0;
-  border-radius: 6px;
-  display: grid;
-  place-items: center;
-  font-size: 1.3rem;
-  background: linear-gradient(135deg, var(--accent), #3A1800);
+function createPlaylistRow(playlist, onClick) {
+  return createRow(
+    element('div', 'cover', '≡'),
+    playlist.name,
+    playlist.videos.length + ' música(s)',
+    onClick
+  );
 }
 
-.info { min-width: 0; }
+/* ---------- Busca no YouTube ---------- */
 
-.info strong, .info span, .now strong, .now span {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+async function search(term) {
+  const number = ++searchNumber;
+  const cacheKey = term.toLowerCase();
+  $('result-list').replaceChildren();
+  $('status').textContent = 'Buscando...';
+  $('status').hidden = false;
+
+  try {
+    let found = searchCache.get(cacheKey);
+
+    if (!found) {
+      const params = new URLSearchParams({
+        part: 'snippet',
+        type: 'video',
+        videoCategoryId: '10',
+        videoEmbeddable: 'true',
+        videoSyndicated: 'true',
+        maxResults: '25',
+        q: term,
+        key: API_KEY
+      });
+      const response = await fetch(SEARCH_URL + '?' + params);
+      const data = await response.json();
+
+      if (!response.ok) {
+        const reason = data.error?.errors?.[0]?.reason || '';
+        if (reason === 'quotaExceeded' || response.status === 429) {
+          throw new Error('Limite diário de buscas atingido. Tente amanhã.');
+        }
+        throw new Error('Erro da API do YouTube: ' + (data.error?.message || response.status));
+      }
+
+      found = data.items
+        .filter(item => item.id.videoId)
+        .map(item => ({
+          videoId: item.id.videoId,
+          title: decodeHtml(item.snippet.title),
+          channel: decodeHtml(item.snippet.channelTitle),
+          thumb: (item.snippet.thumbnails.medium || item.snippet.thumbnails.default).url
+        }));
+      searchCache.set(cacheKey, found);
+    }
+
+    if (number !== searchNumber) return;
+    results = found;
+    renderResults();
+  } catch (error) {
+    if (number !== searchNumber) return;
+    results = [];
+    $('status').textContent = error instanceof TypeError
+      ? 'Falha na busca. Verifique a internet.'
+      : error.message;
+    $('status').hidden = false;
+  }
 }
 
-.info span, .now span { color: var(--muted); font-size: 0.85rem; }
-.item.playing strong { color: var(--accent); }
-
-.icon-btn {
-  width: 40px;
-  height: 40px;
-  font-size: 1.4rem;
-  color: var(--muted);
+function renderResults() {
+  $('result-list').replaceChildren(...results.map(video =>
+    createVideoRow(video, results, '+', 'Adicionar à playlist', () => openModal(video))
+  ));
+  $('status').textContent = 'Nenhum resultado encontrado.';
+  $('status').hidden = results.length > 0;
 }
 
-.empty {
-  color: var(--muted);
-  text-align: center;
-  padding: 24px 0;
+/* ---------- Playlists ---------- */
+
+function renderPlaylists() {
+  const playlist = playlists.find(p => p.id === openPlaylistId);
+  $('playlists-overview').hidden = Boolean(playlist);
+  $('playlist-detail').hidden = !playlist;
+
+  if (!playlist) {
+    $('playlist-list').replaceChildren(...playlists.map(p =>
+      createPlaylistRow(p, () => {
+        openPlaylistId = p.id;
+        renderPlaylists();
+      })
+    ));
+    $('empty-playlists').hidden = playlists.length > 0;
+    return;
+  }
+
+  $('detail-title').textContent = playlist.name;
+  $('detail-list').replaceChildren(...playlist.videos.map(video =>
+    createVideoRow(video, playlist.videos, '×', 'Remover da playlist', () => {
+      playlist.videos = playlist.videos.filter(v => v.videoId !== video.videoId);
+      save(PLAYLISTS_KEY, playlists);
+      renderPlaylists();
+    })
+  ));
+  $('empty-detail').hidden = playlist.videos.length > 0;
 }
 
-.playlist-form {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
+function openModal(video) {
+  if (playlists.length === 0) {
+    toast('Crie uma playlist primeiro.');
+    showView('playlists');
+    return;
+  }
+  $('modal-list').replaceChildren(...playlists.map(p =>
+    createPlaylistRow(p, () => {
+      if (p.videos.some(v => v.videoId === video.videoId)) {
+        toast('Essa música já está na playlist.');
+      } else {
+        p.videos.push(video);
+        save(PLAYLISTS_KEY, playlists);
+        renderPlaylists();
+        toast('Adicionada a ' + p.name);
+      }
+      $('modal').hidden = true;
+    })
+  ));
+  $('modal').hidden = false;
 }
 
-.btn {
-  background: var(--accent);
-  color: #0D0D0D;
-  font-weight: 700;
-  border-radius: 24px;
-  padding: 10px 20px;
+function showView(name) {
+  $('view-home').hidden = name !== 'home';
+  $('view-playlists').hidden = name !== 'playlists';
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.classList.toggle('active', tab.dataset.view === name);
+  });
+  if (name === 'playlists') {
+    openPlaylistId = null;
+    renderPlaylists();
+  }
+  window.scrollTo(0, 0);
 }
 
-.btn-outline {
-  background: none;
-  color: var(--accent);
-  border: 2px solid var(--accent);
-  margin-top: 16px;
-  width: 100%;
+/* ---------- YouTube IFrame Player ---------- */
+
+function loadYouTubeApi() {
+  if ($('yt-api')) return;
+  const script = document.createElement('script');
+  script.id = 'yt-api';
+  script.src = 'https://www.youtube.com/iframe_api';
+  script.onerror = () => {
+    script.remove();
+    toast('Não foi possível carregar o player. Verifique a internet.');
+  };
+  document.head.append(script);
 }
 
-.link { color: var(--accent); padding: 8px 0; }
+// Chamada automaticamente pela API do YouTube
+window.onYouTubeIframeAPIReady = () => {
+  if (current) createPlayer();
+};
 
-.bottom {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 10;
-  background: var(--surface);
-  padding-bottom: env(safe-area-inset-bottom);
+function createPlayer() {
+  if (player) return;
+  player = new YT.Player('yt-player', {
+    width: '100%',
+    height: '200',
+    videoId: current.videoId,
+    playerVars: {
+      playsinline: 1,
+      rel: 0,
+      origin: window.location.origin
+    },
+    events: {
+      onReady: () => {
+        playerReady = true;
+        player.loadVideoById(current.videoId);
+      },
+      onStateChange: onPlayerStateChange,
+      onError: onPlayerError
+    }
+  });
 }
 
-.lyrics-panel {
-  max-height: 0;
-  overflow-y: auto;
-  padding: 0 20px;
-  text-align: center;
-  background: var(--surface-2);
-  transition: max-height 0.3s ease;
+function onPlayerStateChange(event) {
+  const playing = event.data === YT.PlayerState.PLAYING;
+  updatePlayIcon(playing);
+  if (playing) errorCount = 0;
+  if (event.data === YT.PlayerState.ENDED) skip(1);
 }
 
-.lyrics-panel.open { max-height: 40vh; }
-.lyrics-panel h3 { color: var(--accent); margin: 16px 0 12px; }
-
-.lyrics-panel p {
-  white-space: pre-line;
-  line-height: 1.8;
-  padding-bottom: 20px;
+function onPlayerError(event) {
+  updatePlayIcon(false);
+  if (event.data === 153) {
+    toast('Erro 153: o YouTube não reconheceu o app.');
+    return;
+  }
+  toast('Este vídeo não pode ser tocado aqui (erro ' + event.data + ').');
+  errorCount++;
+  if (errorCount < queue.length) skip(1);
 }
 
-.player {
-  border-top: 2px solid var(--accent);
-  padding: 4px 16px 8px;
+function playVideo(video, newQueue) {
+  current = video;
+  if (newQueue) queue = newQueue;
+
+  $('video-box').hidden = false;
+  $('now-title').textContent = video.title;
+  $('now-channel').textContent = video.channel;
+  $('lyrics-title').textContent = video.title;
+  $('lyrics-text').disabled = false;
+  $('lyrics-text').value = lyrics[video.videoId] || '';
+  $('time-total').textContent = '0:00';
+  updateProgress(0, 0);
+
+  document.querySelectorAll('[data-video-id]').forEach(row => {
+    row.classList.toggle('playing', row.dataset.videoId === video.videoId);
+  });
+
+  if (playerReady) {
+    player.loadVideoById(video.videoId);
+  } else if (window.YT && window.YT.Player) {
+    createPlayer();
+  } else {
+    loadYouTubeApi();
+  }
 }
 
-.lyrics-toggle {
-  display: block;
-  margin: 0 auto;
-  padding: 4px 16px;
-  color: var(--accent);
-  font-size: 0.8rem;
+function togglePlay() {
+  if (!current) {
+    toast('Escolha uma música primeiro.');
+    return;
+  }
+  if (!playerReady) {
+    playVideo(current);
+    return;
+  }
+  const state = player.getPlayerState();
+  if (state === YT.PlayerState.PLAYING || state === YT.PlayerState.BUFFERING) {
+    player.pauseVideo();
+  } else {
+    player.playVideo();
+  }
 }
 
-.now { text-align: center; }
-
-.progress {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.75rem;
-  color: var(--muted);
-  margin-top: 6px;
+function skip(step) {
+  if (!current || queue.length === 0) return;
+  const index = queue.findIndex(v => v.videoId === current.videoId);
+  const next = index === -1 ? 0 : (index + step + queue.length) % queue.length;
+  playVideo(queue[next]);
 }
 
-#seek {
-  --progress: 0%;
-  flex: 1;
-  height: 24px;
-  appearance: none;
-  background: transparent;
+function updatePlayIcon(playing) {
+  $('icon-play').style.display = playing ? 'none' : '';
+  $('icon-pause').style.display = playing ? '' : 'none';
+  $('btn-play').setAttribute('aria-label', playing ? 'Pausar' : 'Tocar');
 }
 
-#seek::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 2px;
-  background: linear-gradient(to right, var(--accent) var(--progress), #444 var(--progress));
+function updateProgress(time, duration) {
+  const ratio = duration > 0 ? Math.min(time / duration, 1) : 0;
+  $('seek').value = Math.round(ratio * 1000);
+  $('seek').style.setProperty('--progress', ratio * 100 + '%');
+  $('time-current').textContent = formatTime(time);
 }
 
-#seek::-webkit-slider-thumb {
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
-  border-radius: 50%;
-  background: var(--accent);
-}
+setInterval(() => {
+  if (!playerReady || seeking) return;
+  const duration = player.getDuration() || 0;
+  $('time-total').textContent = formatTime(duration);
+  updateProgress(player.getCurrentTime() || 0, duration);
+}, 500);
 
-.controls {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 28px;
-}
+/* ---------- Eventos ---------- */
 
-.controls button {
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-}
+$('search-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const term = $('search').value.trim();
+  if (!term) return;
+  $('search').blur();
+  showView('home');
+  search(term);
+});
 
-.controls svg { width: 28px; height: 28px; fill: currentColor; }
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => showView(tab.dataset.view));
+});
 
-.controls .play {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #0D0D0D;
-}
+$('playlist-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const name = $('playlist-name').value.trim();
+  if (!name) return;
+  playlists.push({ id: Date.now(), name, videos: [] });
+  save(PLAYLISTS_KEY, playlists);
+  $('playlist-name').value = '';
+  $('playlist-name').blur();
+  renderPlaylists();
+});
 
-.tabs {
-  display: flex;
-  border-top: 1px solid var(--surface-2);
-}
+$('btn-back').addEventListener('click', () => {
+  openPlaylistId = null;
+  renderPlaylists();
+});
 
-.tab {
-  flex: 1;
-  padding: 12px;
-  color: var(--muted);
-}
+$('btn-delete').addEventListener('click', () => {
+  if (!confirm('Excluir esta playlist?')) return;
+  playlists = playlists.filter(p => p.id !== openPlaylistId);
+  openPlaylistId = null;
+  save(PLAYLISTS_KEY, playlists);
+  renderPlaylists();
+});
 
-.tab.active { color: var(--accent); font-weight: 700; }
+$('modal-close').addEventListener('click', () => { $('modal').hidden = true; });
 
-.modal {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  align-items: flex-end;
-  background: rgba(0, 0, 0, 0.7);
-}
+$('btn-play').addEventListener('click', togglePlay);
+$('btn-prev').addEventListener('click', () => { errorCount = 0; skip(-1); });
+$('btn-next').addEventListener('click', () => { errorCount = 0; skip(1); });
 
-.sheet {
-  width: 100%;
-  max-height: 70vh;
-  overflow-y: auto;
-  background: var(--surface);
-  border-radius: 16px 16px 0 0;
-  padding: 20px 16px calc(env(safe-area-inset-bottom) + 20px);
-}
+$('btn-lyrics').addEventListener('click', () => {
+  const open = $('lyrics-panel').classList.toggle('open');
+  $('btn-lyrics').textContent = open ? 'Letra ▼' : 'Letra ▲';
+  $('btn-lyrics').setAttribute('aria-expanded', String(open));
+});
 
-.toast {
-  position: fixed;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 30;
-  width: max-content;
-  max-width: 90%;
-  background: var(--accent);
-  color: #0D0D0D;
-  font-weight: 600;
-  border-radius: 24px;
-  padding: 10px 18px;
-}
+$('lyrics-text').addEventListener('input', () => {
+  if (!current) return;
+  lyrics[current.videoId] = $('lyrics-text').value;
+  save(LYRICS_KEY, lyrics);
+});
+
+$('seek').addEventListener('input', () => {
+  seeking = true;
+  const ratio = $('seek').value / 1000;
+  $('seek').style.setProperty('--progress', ratio * 100 + '%');
+  if (playerReady) {
+    $('time-current').textContent = formatTime(ratio * player.getDuration());
+  }
+});
+
+$('seek').addEventListener('change', () => {
+  if (playerReady) {
+    player.seekTo(($('seek').value / 1000) * player.getDuration(), true);
+  }
+  seeking = false;
+});
+
+// Campos de texto: libera espaço quando o teclado abre
+document.querySelectorAll('#search, #playlist-name').forEach(input => {
+  input.addEventListener('focus', () => document.body.classList.add('typing'));
+  input.addEventListener('blur', () => {
+    setTimeout(() => document.body.classList.remove('typing'), 200);
+  });
+});
+
+// O YouTube não permite reprodução em segundo plano
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && playerReady) player.pauseVideo();
+});
+
+// Mantém o fim da lista visível acima do player
+new ResizeObserver(() => {
+  $('main').style.paddingBottom = $('bottom').offsetHeight + 16 + 'px';
+}).observe($('bottom'));
+
+renderPlaylists();
