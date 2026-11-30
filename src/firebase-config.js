@@ -3,12 +3,12 @@
 // Esses valores identificam o projeto e não são senhas: a proteção dos dados
 // é feita pelo login e pelo arquivo firestore.rules.
 export const firebaseConfig = {
-  apiKey: 'COLE_AQUI',
-  authDomain: 'COLE_AQUI',
-  projectId: 'COLE_AQUI',
-  storageBucket: 'COLE_AQUI',
-  messagingSenderId: 'COLE_AQUI',
-  appId: 'COLE_AQUI'
+  apiKey: 'AIzaSyCYcjuy4eIDI3fkI__is5tVTwvizMbIrdc',
+  authDomain: 'exodus-app-7c6a2.firebaseapp.com',
+  projectId: 'exodus-app-7c6a2',
+  storageBucket: 'exodus-app-7c6a2.firebasestorage.app',
+  messagingSenderId: '1072621251820',
+  appId: '1:1072621251820:web:f3133f4136468bfd23c9c9'
 };
 
 export const isConfigured = Object.values(firebaseConfig)
