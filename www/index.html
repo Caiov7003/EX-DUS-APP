@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0D0D0D">
+  <title>Êxodus</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="brand">Êxodus</h1>
+    <input id="search" type="search" placeholder="Buscar música ou artista" autocomplete="off" aria-label="Buscar">
+  </header>
+
+  <main>
+    <section id="view-home">
+      <h2>Músicas</h2>
+      <ul id="song-list" class="list"></ul>
+      <p id="empty-search" class="empty" hidden>Nenhuma música encontrada.</p>
+    </section>
+
+    <section id="view-playlists" hidden>
+      <div id="playlists-overview">
+        <h2>Suas playlists</h2>
+        <form id="playlist-form" class="playlist-form">
+          <input id="playlist-name" type="text" maxlength="40" placeholder="Nome da nova playlist" required>
+          <button type="submit" class="btn">Criar</button>
+        </form>
+        <ul id="playlist-list" class="list"></ul>
+        <p id="empty-playlists" class="empty">Você ainda não criou playlists.</p>
+      </div>
+
+      <div id="playlist-detail" hidden>
+        <button id="btn-back" class="link">‹ Voltar</button>
+        <h2 id="detail-title"></h2>
+        <ul id="detail-list" class="list"></ul>
+        <p id="empty-detail" class="empty">Playlist vazia. Toque em + em uma música para adicioná-la.</p>
+        <button id="btn-delete" class="btn btn-outline">Excluir playlist</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="bottom">
+    <div id="lyrics-panel" class="lyrics-panel">
+      <h3 id="lyrics-title">Letra</h3>
+      <p id="lyrics-text">Escolha uma música.</p>
+    </div>
+
+    <div class="player">
+      <button id="btn-lyrics" class="lyrics-toggle" aria-expanded="false">Letra ▲</button>
+
+      <div class="now">
+        <strong id="now-title">Nada tocando</strong>
+        <span id="now-artist">Toque em uma música</span>
+      </div>
+
+      <div class="progress">
+        <span id="time-current">0:00</span>
+        <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Progresso">
+        <span id="time-total">0:00</span>
+      </div>
+
+      <div class="controls">
+        <button id="btn-prev" aria-label="Anterior">
+          <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
+        </button>
+        <button id="btn-play" class="play" aria-label="Tocar">
+          <svg id="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="icon-pause" viewBox="0 0 24 24" style="display:none"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+        </button>
+        <button id="btn-next" aria-label="Próxima">
+          <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <nav class="tabs">
+      <button class="tab active" data-view="home">Início</button>
+      <button class="tab" data-view="playlists">Playlists</button>
+    </nav>
+  </div>
+
+  <div id="modal" class="modal" hidden>
+    <div class="sheet">
+      <h3>Adicionar à playlist</h3>
+      <ul id="modal-list" class="list"></ul>
+      <button id="modal-close" class="btn btn-outline">Fechar</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <audio id="audio" preload="metadata"></audio>
+  <script src="app.js"></script>
+</body>
+</html>
