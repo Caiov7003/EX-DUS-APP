@@ -8,8 +8,47 @@
   <meta name="theme-color" content="#0D0D0D">
   <title>Êxodus</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="auth.css">
 </head>
 <body>
+  <section id="screen-splash" class="gate" aria-live="polite">
+    <h1 class="gate-brand">Êxodus</h1>
+    <span class="spinner" aria-hidden="true"></span>
+    <p>Carregando…</p>
+  </section>
+
+  <section id="screen-login" class="gate" hidden>
+    <h1 class="gate-brand">Êxodus</h1>
+    <p>Sua música, sua jornada</p>
+    <button id="btn-google" type="button" class="btn gate-btn">Entrar com Google</button>
+    <p id="login-error" class="gate-error" role="alert" hidden></p>
+  </section>
+
+  <section id="screen-nickname" class="gate" hidden>
+    <h2>Como podemos te chamar?</h2>
+    <p>Escolha o nickname que vai aparecer no seu perfil.</p>
+    <form id="nickname-form" class="gate-form" novalidate>
+      <input id="nickname-input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="Seu nickname" aria-label="Nickname" aria-describedby="nickname-hint">
+      <small id="nickname-hint">De 3 a 20 caracteres: letras, números, ponto ou _</small>
+      <p id="nickname-error" class="gate-error" role="alert" hidden></p>
+      <button id="btn-save-nickname" type="submit" class="btn">Continuar</button>
+    </form>
+    <button type="button" class="link" data-logout>Usar outra conta</button>
+  </section>
+
+  <section id="screen-error" class="gate" hidden>
+    <h2>Não foi possível carregar seu perfil</h2>
+    <p>Verifique a internet e tente novamente.</p>
+    <button id="btn-retry" type="button" class="btn gate-btn">Tentar de novo</button>
+    <button type="button" class="link" data-logout>Sair da conta</button>
+  </section>
+
+  <section id="screen-setup" class="gate" hidden>
+    <h2>Falta configurar o Firebase</h2>
+    <p>Preencha o arquivo src/firebase-config.js e gere o app novamente. O passo a passo está no README.</p>
+  </section>
+
+  <div id="screen-app" hidden>
   <header class="topbar">
     <div class="header-row">
       <div class="logo">
@@ -19,18 +58,18 @@
         <h1 class="brand">Êxodus</h1>
       </div>
 
-      <details class="profile">
+      <details id="profile-menu" class="profile">
         <summary aria-label="Abrir perfil">
           <span class="avatar">
-            <span class="avatar-face">
+            <span id="avatar-face" class="avatar-face">
               <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5z"/></svg>
             </span>
           </span>
         </summary>
         <div class="profile-panel">
-          <strong>Meu perfil</strong>
-          <span>Conta local</span>
-          <p>Suas playlists e letras ficam salvas somente neste aparelho.</p>
+          <strong id="profile-name"></strong>
+          <span id="profile-email"></span>
+          <button type="button" class="btn btn-outline" data-logout>Sair</button>
         </div>
       </details>
     </div>
@@ -48,7 +87,7 @@
     <section id="view-home" class="view">
       <div class="hero">
         <p class="hero-tag">Sua música, sua jornada</p>
-        <h2>O que vamos ouvir hoje?</h2>
+        <h2 id="greeting">O que vamos ouvir hoje?</h2>
       </div>
       <h3 class="section-title">Resultados do YouTube</h3>
       <p id="status" class="empty">Busque uma música para começar.</p>
@@ -134,8 +173,10 @@
     </div>
   </div>
 
+  </div>
+
   <div id="toast" class="toast" role="status" hidden></div>
 
-  <script src="app.js"></script>
+  <script src="bundle.js"></script>
 </body>
 </html>
