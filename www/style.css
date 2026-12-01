@@ -600,3 +600,9 @@ body.typing main { padding-bottom: 16px !important; }
     transition: none !important;
   }
 }
+
+/* ---------- Resultados da busca ---------- */
+
+.has-results .hero { display: none; }
+.has-results .empty { padding: 0 0 12px; text-align: left; font-size: 0.85rem; }
+.card-grid .cover { display: grid; }

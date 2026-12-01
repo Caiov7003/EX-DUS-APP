@@ -33,6 +33,20 @@ App de música para Android (Capacitor + JavaScript + Firebase).
 
 Nunca envie a chave ao repositório. Para publicar na Play Store será preciso outra chave (release).
 
+## Busca de músicas (YouTube)
+
+1. Em https://console.cloud.google.com selecione o mesmo projeto do Firebase.
+2. **APIs e serviços > Biblioteca**: ative a **YouTube Data API v3**.
+3. **APIs e serviços > Credenciais > Criar credenciais > Chave de API**. Em "Restrições de API", permita só a YouTube Data API v3 (não restrinja por app Android: a chamada é feita pelo WebView).
+4. No GitHub, crie o secret `YOUTUBE_API_KEY` com a chave e rode o build de novo.
+
+Sem a chave, sem internet ou sem cota, a busca mostra um catálogo de demonstração (faixas do SoundHelix).
+O limite padrão é de 100 buscas por dia para o projeto inteiro (todos os usuários somados).
+A chave vai dentro do APK: antes de distribuir o app, mova a busca para um servidor.
+O vídeo pausa quando o app vai para segundo plano, como o YouTube exige.
+
+O `www/bundle.js` não é versionado: o workflow **Build APK** o gera a cada push na `main` ou em branches `etapa-*`.
+
 ## Banco de dados
 
 Coleção `users`, um documento por pessoa (`users/{uid}`):

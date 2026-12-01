@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Êxodus - aplicativo de música para Android",
   "scripts": {
-    "bundle": "esbuild src/main.js --bundle --format=iife --target=es2020 --minify --sourcemap --outfile=www/bundle.js",
+    "bundle": "node scripts/bundle.js",
     "test": "node --test tests/*.test.js",
     "build": "npm run bundle && cap sync android",
     "android:add": "npm run bundle && cap add android",

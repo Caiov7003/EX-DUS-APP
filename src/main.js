@@ -6,6 +6,10 @@ import {
 import { fetchProfile, saveNickname } from './services/users.js';
 import { $, setError, showScreen, toast } from './ui/screens.js';
 import { renderHeader } from './ui/header.js';
+import { initSearch, resetSearch } from './ui/search.js';
+
+// Substituído pelo script de build (scripts/bundle.js).
+const YOUTUBE_API_KEY = typeof __YOUTUBE_API_KEY__ === 'string' ? __YOUTUBE_API_KEY__ : '';
 
 // Descarta respostas atrasadas quando a sessão muda no meio de um carregamento.
 let routeId = 0;
@@ -30,6 +34,7 @@ async function route(user) {
 
   if (!user) {
     renderHeader(null);
+    resetSearch();
     showScreen('login');
     return;
   }
@@ -98,11 +103,8 @@ async function handleLogout() {
 }
 
 function start() {
-  // Sem isto, enviar o formulário recarrega o app. A busca em si é da próxima etapa.
-  $('search-form').addEventListener('submit', event => {
-    event.preventDefault();
-    toast('A busca será ligada na próxima etapa.');
-  });
+  initSearch({ apiKey: YOUTUBE_API_KEY });
+  // Sem isto, enviar o formulário recarrega o app (playlists ficam para depois).
   $('playlist-form').addEventListener('submit', event => event.preventDefault());
 
   if (!isConfigured) {
