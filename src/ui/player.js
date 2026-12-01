@@ -2,6 +2,7 @@ import { $, toast } from './screens.js';
 import { formatTime } from '../domain/tracks.js';
 import { getYouTubePlayer } from '../services/youtube-player.js';
 import { read, write } from '../services/storage.js';
+import { keepScreenOn, startBackgroundAudio, stopBackgroundAudio } from '../services/native-playback.js';
 
 // Estados informados pela API do YouTube.
 const YT_ENDED = 0;
@@ -39,6 +40,9 @@ const current = () => queue[index] ?? null;
 
 function setPlaying(value) {
   playing = value;
+  // Vídeo: a tela não apaga sozinha. Áudio comum: serviço em segundo plano.
+  keepScreenOn(value && current()?.kind === 'youtube');
+  if (value && current()?.kind === 'audio') startBackgroundAudio(current().title);
   if (value) {
     failed = false;
     skips = 0;
@@ -92,6 +96,8 @@ function fail(message, { skip = false } = {}) {
   if (skip && index < queue.length - 1 && skips < MAX_SKIPS) {
     skips += 1;
     playAt(index + 1);
+  } else {
+    stopBackgroundAudio();
   }
 }
 
@@ -116,7 +122,10 @@ function onYouTubeError(code) {
 function onEnded() {
   if (repeat) restart();
   else if (index < queue.length - 1) playAt(index + 1);
-  else setPlaying(false);
+  else {
+    setPlaying(false);
+    stopBackgroundAudio();
+  }
 }
 
 function playAudio() {
@@ -174,6 +183,9 @@ async function playAt(nextIndex) {
   pausedByBackground = false;
   $('background-note').hidden = true;
   stopEngines();
+  // Entre faixas de áudio o serviço continua: o Android não deixa reiniciá-lo
+  // com a tela desligada.
+  if (track.kind !== 'audio') stopBackgroundAudio();
 
   $('now-title').textContent = track.title;
   $('now-channel').textContent = track.channel;
@@ -230,8 +242,12 @@ function togglePlay() {
   } else if (failed) {
     playAt(index);
   } else if (track.kind === 'audio') {
-    if (audio.paused) playAudio();
-    else audio.pause();
+    if (audio.paused) {
+      playAudio();
+    } else {
+      audio.pause();
+      stopBackgroundAudio();
+    }
   } else if (playing) {
     youtube?.pauseVideo();
   } else {
@@ -249,6 +265,7 @@ function skipBy(step) {
 export function resetPlayer() {
   ticket += 1;
   stopEngines();
+  stopBackgroundAudio();
   queue = [];
   suggested = [];
   index = -1;

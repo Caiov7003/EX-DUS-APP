@@ -71,7 +71,7 @@ h2 { font-size: 1.5rem; margin-bottom: 14px; letter-spacing: -0.02em; }
 }
 
 .logo-mark svg { width: 20px; height: 20px; }
-.brand { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; }
+.brand { font-size: 1.4rem; }
 
 /* ---------- Perfil ---------- */
 
@@ -716,3 +716,19 @@ body.video-on .topbar { position: relative; }
 .lyrics-actions { gap: 6px; }
 .lyrics-actions .chip { padding: 0 10px; }
 .lyrics-panel .empty { padding: 4px 0; font-size: 0.88rem; }
+
+/* ---------- Marca ---------- */
+
+/* Audiowide (licença OFL em fonts/), embutida para funcionar sem internet.
+   Usada só no nome do app; o restante segue a fonte do sistema. */
+@font-face {
+  font-family: "Audiowide";
+  src: url("fonts/Audiowide-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
+.brand, .gate-brand {
+  font-family: "Audiowide", "Segoe UI", system-ui, Roboto, sans-serif;
+  font-weight: 400; /* a fonte só tem um peso */
+  letter-spacing: 0.04em;
+}

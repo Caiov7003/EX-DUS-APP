@@ -4,6 +4,7 @@ import { addButton } from './library.js';
 import { element, markPlaying, trackRow } from './rows.js';
 import { currentTrackId, playFrom, setSuggestedTracks } from './player.js';
 import { genreQuery } from '../domain/genres.js';
+import { DEMO_TRACKS } from '../domain/tracks.js';
 import { read, write } from '../services/storage.js';
 
 // Cada busca gasta a cota diária: sugestões ficam guardadas por 24 horas.
@@ -35,6 +36,10 @@ function shelf(title, tracks) {
 
 export function initHome(searchFn) {
   search = searchFn;
+  // Áudio comum (não é vídeo): continua tocando com o app minimizado.
+  const tracks = [...DEMO_TRACKS];
+  $('background-list').replaceChildren(...tracks.map((track, index) =>
+    trackRow(track, { onPlay: () => playFrom(tracks, index), action: addButton(track) })));
 }
 
 export async function showSuggestions(genres) {
