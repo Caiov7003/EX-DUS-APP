@@ -386,41 +386,6 @@ main { padding: 18px 16px 280px; }
 body.typing .bottom { position: static; }
 body.typing main { padding-bottom: 16px !important; }
 
-.lyrics-panel {
-  max-height: 0;
-  overflow: hidden;
-  visibility: hidden;
-  padding: 0 16px;
-  text-align: center;
-  background: var(--card);
-  transition: max-height 0.35s var(--ease), visibility 0.35s;
-}
-
-.lyrics-panel.open { max-height: 30vh; visibility: visible; }
-
-.lyrics-panel h3 {
-  margin: 12px 0 8px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--accent);
-  font-size: 0.95rem;
-}
-
-.lyrics-panel textarea {
-  width: 100%;
-  height: 20vh;
-  padding: 10px;
-  resize: none;
-  text-align: center;
-  line-height: 1.7;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  outline: none;
-  user-select: text;
-}
-
 .player { padding: 4px 16px 6px; }
 
 .lyrics-toggle {
@@ -493,7 +458,7 @@ body.typing main { padding-bottom: 16px !important; }
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 28px;
+  gap: 14px;
 }
 
 .controls button {
@@ -606,3 +571,148 @@ body.typing main { padding-bottom: 16px !important; }
 .has-results .hero { display: none; }
 .has-results .empty { padding: 0 0 12px; text-align: left; font-size: 0.85rem; }
 .card-grid .cover { display: grid; }
+
+/* ---------- Início: histórico e sugestões ---------- */
+
+.home-extra { margin-top: 8px; margin-bottom: 16px; }
+.has-results .home-extra { display: none; }
+#view-home:not(.has-results) #results-title { display: none; }
+
+.shelf-title { color: var(--accent-light); font-size: 0.9rem; margin-bottom: 8px; }
+.shelf-status { color: var(--muted); font-size: 0.82rem; margin-bottom: 8px; }
+.shelf-status:empty { display: none; }
+
+.shelf-list {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+}
+
+.shelf-list .item { flex: 0 0 150px; margin: 0; padding: 8px; align-items: stretch; }
+.shelf-list .item-main { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 8px; }
+.shelf-list .cover { width: 100%; height: auto; aspect-ratio: 16 / 9; display: grid; }
+.shelf-list .info span { display: block; }
+.shelf-list .icon-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  background: var(--bg);
+  border: 1px solid var(--accent);
+}
+
+#btn-play-all { margin-top: 14px; width: 100%; }
+#modal-form { margin-bottom: 14px; }
+
+/* ---------- Estilos musicais ---------- */
+
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 360px; }
+
+.chip {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  font-weight: 600;
+}
+
+.chip.selected { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.chip:disabled { opacity: 0.5; }
+
+/* ---------- Controles extras ---------- */
+
+#btn-repeat, #btn-add { color: var(--muted); }
+#btn-repeat.on { color: var(--accent); background: #28190F; }
+
+.background-note {
+  margin: 4px 0;
+  color: var(--accent-light);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+/* ---------- Letra ---------- */
+
+/* Ocupa o espaço acima do player: nada pode cobrir o vídeo do YouTube. */
+.lyrics-panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: var(--bottom-height, 220px);
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top) + 10px) 16px 8px;
+  background: linear-gradient(180deg, #3A1800, var(--bg) 45%);
+}
+
+/* Ao editar (vídeo pausado) usa a tela toda, para caber com o teclado. */
+.lyrics-panel.editing { bottom: 0; background: var(--bg); }
+
+.lyrics-header h3 {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--accent);
+  font-size: 0.95rem;
+  margin-bottom: 8px;
+}
+
+.lyrics-actions { display: flex; gap: 8px; }
+.lyrics-actions .chip { min-height: 34px; font-size: 0.82rem; }
+
+.lyrics-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.lyrics-lines, .lyrics-results { flex: 1; min-height: 0; overflow-y: auto; }
+.lyrics-lines { position: relative; }
+
+.lyric-line {
+  display: block;
+  width: 100%;
+  padding: 7px 0;
+  text-align: left;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #7A7A7A;
+}
+
+.lyric-line.active { color: var(--accent); }
+.lyric-plain { white-space: pre-wrap; font-size: 1.1rem; font-weight: 600; line-height: 1.8; user-select: text; }
+
+.lyrics-body textarea {
+  flex: 1;
+  min-height: 80px;
+  width: 100%;
+  padding: 12px;
+  resize: none;
+  line-height: 1.6;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  outline: none;
+  user-select: text;
+}
+
+/* O seletor de playlist também fica acima do vídeo. */
+.modal { bottom: var(--bottom-height, 0px); }
+.lyrics-open .tabs { display: none; }
+
+/* ---------- Espaço com o player aberto ---------- */
+
+html { scroll-padding-bottom: var(--bottom-height, 220px); }
+body.video-on .topbar { position: relative; }
+.player .lyrics-toggle { margin-bottom: 2px; padding: 2px 14px; }
+.lyrics-open .lyrics-toggle { display: none; }
+.controls button, .controls .play { flex-shrink: 0; }
+.sheet { max-height: 100%; }
+
+.lyrics-header { display: flex; align-items: center; gap: 8px; }
+.lyrics-header h3 { flex: 1; min-width: 0; margin: 0; }
+.lyrics-actions { gap: 6px; }
+.lyrics-actions .chip { padding: 0 10px; }
+.lyrics-panel .empty { padding: 4px 0; font-size: 0.88rem; }

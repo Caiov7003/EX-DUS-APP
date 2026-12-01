@@ -47,6 +47,13 @@ O vídeo pausa quando o app vai para segundo plano, como o YouTube exige.
 
 O `www/bundle.js` não é versionado: o workflow **Build APK** o gera a cada push na `main` ou em branches `etapa-*`.
 
+## Biblioteca, letra e segundo plano
+
+- **Histórico e playlists** ficam no aparelho (`localStorage`), separados por conta. Desinstalar o app apaga os dados.
+- **Estilos** (até 3) são salvos em `generosMusicais`. As sugestões ficam em cache por 24 horas para poupar a cota do YouTube.
+- **Letras** vêm do [LRCLIB](https://lrclib.net), base colaborativa. Podem faltar ou estar erradas; dá para buscar outra ou colar (inclusive no formato LRC, com sincronia). A licença das letras precisa ser avaliada antes de distribuir o app.
+- **Segundo plano:** o vídeo do YouTube é pausado ao minimizar ou bloquear a tela, porque as [políticas do YouTube](https://developers.google.com/youtube/terms/developer-policies) proíbem tocar em segundo plano. O áudio de demonstração não é pausado pelo app, mas o Android pode encerrá-lo, pois não há serviço em primeiro plano.
+
 ## Banco de dados
 
 Coleção `users`, um documento por pessoa (`users/{uid}`):

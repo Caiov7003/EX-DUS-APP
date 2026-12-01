@@ -3,7 +3,7 @@
 
 export const NICKNAME_MIN = 3;
 export const NICKNAME_MAX = 20;
-export const MAX_GENEROS = 5;
+export const MAX_GENEROS = 3;
 export const MAX_HISTORICO = 50;
 
 export const PREFERENCIAS_PADRAO = Object.freeze({

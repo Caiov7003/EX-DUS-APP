@@ -27,12 +27,12 @@ test('cria perfil novo com os campos padrão', () => {
   assert.equal(profile.preferencias.salvarHistorico, true);
 });
 
-test('preserva dados existentes e limita a 5 gêneros', () => {
+test('preserva dados existentes e limita a 3 gêneros', () => {
   const profile = buildProfile(
     { generosMusicais: ['1', '2', '3', '4', '5', '6'], preferencias: { salvarHistorico: false } },
     user, 'Ana'
   );
-  assert.equal(profile.generosMusicais.length, 5);
+  assert.equal(profile.generosMusicais.length, 3);
   assert.equal(profile.preferencias.salvarHistorico, false);
   assert.equal(profile.preferencias.idioma, 'pt-BR');
 });

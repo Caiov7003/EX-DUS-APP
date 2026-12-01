@@ -36,6 +36,16 @@
     <button type="button" class="link" data-logout>Usar outra conta</button>
   </section>
 
+  <section id="screen-genres" class="gate" hidden>
+    <h2>Quais estilos você curte?</h2>
+    <p>Escolha até 3. Eles definem as sugestões da tela inicial.</p>
+    <div id="genre-options" class="chips"></div>
+    <small id="genre-count"></small>
+    <p id="genre-error" class="gate-error" role="alert" hidden></p>
+    <button id="btn-save-genres" type="button" class="btn gate-btn">Salvar</button>
+    <button id="btn-skip-genres" type="button" class="link">Agora não</button>
+  </section>
+
   <section id="screen-error" class="gate" hidden>
     <h2>Não foi possível carregar seu perfil</h2>
     <p>Verifique a internet e tente novamente.</p>
@@ -69,6 +79,7 @@
         <div class="profile-panel">
           <strong id="profile-name"></strong>
           <span id="profile-email"></span>
+          <button id="btn-genres" type="button" class="btn btn-outline">Meus estilos</button>
           <button type="button" class="btn btn-outline" data-logout>Sair</button>
         </div>
       </details>
@@ -92,6 +103,17 @@
       <h3 id="results-title" class="section-title">Resultados</h3>
       <p id="status" class="empty" role="status">Busque uma música para começar.</p>
       <ul id="result-list" class="list card-grid"></ul>
+
+      <section id="recent-section" class="home-extra" hidden>
+        <h3 class="section-title">Ouvidas recentemente</h3>
+        <ul id="recent-list" class="list shelf-list"></ul>
+      </section>
+
+      <section id="suggestions-section" class="home-extra" hidden>
+        <h3 class="section-title">Para você</h3>
+        <p id="suggestions-status" class="shelf-status" role="status"></p>
+        <div id="suggestions"></div>
+      </section>
     </section>
 
     <section id="view-playlists" class="view" hidden>
@@ -109,17 +131,43 @@
         <button id="btn-back" class="link">‹ Voltar</button>
         <h2 id="detail-title"></h2>
         <ul id="detail-list" class="list"></ul>
-        <p id="empty-detail" class="empty">Playlist vazia. Toque em + em um resultado da busca.</p>
+        <p id="empty-detail" class="empty">Playlist vazia. Toque em + em uma música para adicioná-la.</p>
+        <button id="btn-play-all" type="button" class="btn">▶ Tocar tudo</button>
         <button id="btn-delete" class="btn btn-outline">Excluir playlist</button>
       </div>
     </section>
   </main>
 
-  <div id="bottom" class="bottom">
-    <div id="lyrics-panel" class="lyrics-panel">
+  <section id="lyrics-panel" class="lyrics-panel" aria-label="Letra da música" hidden>
+    <header class="lyrics-header">
       <h3 id="lyrics-title">Letra</h3>
-      <textarea id="lyrics-text" placeholder="Toque uma música e cole a letra aqui. Ela é salva automaticamente." disabled></textarea>
+      <div class="lyrics-actions">
+        <button id="btn-lyrics-search" type="button" class="chip">Buscar</button>
+        <button id="btn-lyrics-edit" type="button" class="chip">Editar</button>
+        <button id="btn-lyrics-close" type="button" class="chip">Fechar</button>
+      </div>
+    </header>
+    <p id="lyrics-status" class="empty" role="status" hidden></p>
+    <div id="lyrics-view" class="lyrics-body">
+      <div id="lyrics-lines" class="lyrics-lines"></div>
     </div>
+    <div id="lyrics-search" class="lyrics-body" hidden>
+      <form id="lyrics-search-form" class="row-form">
+        <input id="lyrics-query" type="text" placeholder="Artista e música" aria-label="Buscar letra">
+        <button type="submit" class="btn">Buscar</button>
+      </form>
+      <ul id="lyrics-results" class="list lyrics-results"></ul>
+    </div>
+    <div id="lyrics-editor" class="lyrics-body" hidden>
+      <textarea id="lyrics-text" placeholder="Cole ou digite a letra aqui. O vídeo fica pausado enquanto você edita." aria-label="Texto da letra"></textarea>
+      <div class="row-form">
+        <button id="btn-lyrics-save" type="button" class="btn">Salvar</button>
+        <button id="btn-lyrics-cancel" type="button" class="link">Cancelar</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="bottom" class="bottom">
 
     <div class="player">
       <button id="btn-lyrics" class="lyrics-toggle" aria-expanded="false">Letra ▲</button>
@@ -133,6 +181,8 @@
         <span id="now-channel">Busque e toque em uma música</span>
       </div>
 
+      <p id="background-note" class="background-note" role="status" hidden>O YouTube não permite tocar com o app minimizado ou a tela bloqueada. Toque em ▶ para continuar.</p>
+
       <div class="progress">
         <span id="time-current">0:00</span>
         <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Progresso">
@@ -140,6 +190,9 @@
       </div>
 
       <div class="controls">
+        <button id="btn-repeat" type="button" aria-label="Repetir esta música" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/><path d="M11 10h2v5h-1.4v-3.6H11z"/></svg>
+        </button>
         <button id="btn-prev" aria-label="Anterior">
           <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
         </button>
@@ -149,6 +202,9 @@
         </button>
         <button id="btn-next" aria-label="Próxima">
           <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg>
+        </button>
+        <button id="btn-add" type="button" aria-label="Adicionar à playlist">
+          <svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>
         </button>
       </div>
     </div>
@@ -168,6 +224,10 @@
   <div id="modal" class="modal" hidden>
     <div class="sheet">
       <h3>Adicionar à playlist</h3>
+      <form id="modal-form" class="row-form">
+        <input id="modal-name" type="text" maxlength="40" placeholder="Nova playlist" aria-label="Nome da nova playlist">
+        <button type="submit" class="btn">Criar</button>
+      </form>
       <ul id="modal-list" class="list"></ul>
       <button id="modal-close" class="btn btn-outline">Fechar</button>
     </div>
