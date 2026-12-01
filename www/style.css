@@ -717,18 +717,37 @@ body.video-on .topbar { position: relative; }
 .lyrics-actions .chip { padding: 0 10px; }
 .lyrics-panel .empty { padding: 4px 0; font-size: 0.88rem; }
 
-/* ---------- Marca ---------- */
+/* ---------- Marca (imagens em assets/) ---------- */
 
-/* Audiowide (licença OFL em fonts/), embutida para funcionar sem internet.
-   Usada só no nome do app; o restante segue a fonte do sistema. */
-@font-face {
-  font-family: "Audiowide";
-  src: url("fonts/Audiowide-Regular.ttf") format("truetype");
-  font-display: swap;
+.brand { line-height: 0; }
+.brand img { height: 36px; width: auto; }
+
+/* ---------- Player recolhido ---------- */
+
+.panel-actions { display: flex; justify-content: center; gap: 8px; }
+.now { min-width: 0; }
+
+.bottom.mini .player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding-top: 8px;
+  padding-bottom: 8px;
 }
 
-.brand, .gate-brand {
-  font-family: "Audiowide", "Segoe UI", system-ui, Roboto, sans-serif;
-  font-weight: 400; /* a fonte só tem um peso */
-  letter-spacing: 0.04em;
-}
+.bottom.mini .panel-actions,
+.bottom.mini .progress,
+.bottom.mini .background-note,
+.bottom.mini #btn-repeat,
+.bottom.mini #btn-prev,
+.bottom.mini #btn-add { display: none; }
+
+.bottom.mini .now { flex: 1; text-align: left; margin: 0; cursor: pointer; }
+.bottom.mini .now > * { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bottom.mini .controls { gap: 2px; margin: 0; }
+.bottom.mini .controls .play { width: 44px; height: 44px; }
+
+/* O YouTube exige o vídeo visível (mínimo 200x200) enquanto toca. */
+.bottom.mini .video-box { flex: 0 0 100%; height: 200px; margin: 0; }
+body:not(.video-playing) .bottom.mini .video-box { display: none; }

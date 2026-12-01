@@ -10,7 +10,7 @@ import { cleanGenres } from './domain/genres.js';
 import { $, setError, showScreen, toast } from './ui/screens.js';
 import { renderHeader } from './ui/header.js';
 import { clearSearch, initSearch } from './ui/search.js';
-import { initPlayer, onPlayer, pauseVideo, resetPlayer } from './ui/player.js';
+import { initPlayer, onPlayer, pauseVideo, resetPlayer, restoreSession } from './ui/player.js';
 import { markPlaying } from './ui/rows.js';
 import { initLibrary, setLibraryUser, showView } from './ui/library.js';
 import { initLyrics, setLyricsUser } from './ui/lyrics.js';
@@ -19,6 +19,9 @@ import { initGenres, openGenres } from './ui/genres.js';
 
 // Substituído pelo script de build (scripts/bundle.js).
 const YOUTUBE_API_KEY = typeof __YOUTUBE_API_KEY__ === 'string' ? __YOUTUBE_API_KEY__ : '';
+
+// Tempo mínimo da logo na abertura.
+const SPLASH_MS = 900;
 
 // Descarta respostas atrasadas quando a sessão muda no meio de um carregamento.
 let routeId = 0;
@@ -43,6 +46,7 @@ function openHome(profile) {
   renderHeader(profile);
   setLibraryUser(profile.uid);
   setLyricsUser(profile.uid);
+  restoreSession(profile.uid);
   // Quem ainda não tem estilos vê a escolha uma vez (pode pular).
   if (!cleanGenres(profile.generosMusicais).length && !read(skippedKey())) chooseGenres();
   else showApp();
@@ -94,8 +98,10 @@ async function route(user) {
   }
 
   showScreen('splash');
+  const splash = new Promise(resolve => setTimeout(resolve, SPLASH_MS));
   try {
     const profile = await fetchProfile(user.uid);
+    await splash;
     if (id !== routeId) return;
     if (isProfileComplete(profile)) openHome(profile);
     else openNickname(user, profile);

@@ -40,7 +40,7 @@ jobs:
       - name: Sincronizar Capacitor
         run: npx cap sync android
 
-      - name: Configurar reprodução em segundo plano
+      - name: Aplicar código nativo, ícone e splash
         run: python3 scripts/patch-android.py
 
       - name: Configurar login com Google
@@ -79,13 +79,14 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Conferir nome, permissões e serviço no APK
+      - name: Conferir nome, ícone, permissões e serviço no APK
         run: |
           AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt
           APK=android/app/build/outputs/apk/debug/app-debug.apk
           "$AAPT" dump badging "$APK" | grep -E "application-label:|FOREGROUND_SERVICE|POST_NOTIFICATIONS|WAKE_LOCK"
           "$AAPT" dump xmltree "$APK" AndroidManifest.xml | grep -A3 "PlaybackService"
           "$AAPT" dump badging "$APK" | grep -qF "application-label:'EXÔDUS'"
+          "$AAPT" dump resources "$APK" | grep -E "drawable/splash_icon|mipmap/ic_launcher_foreground"
 
       - name: Enviar APK
         uses: actions/upload-artifact@v4

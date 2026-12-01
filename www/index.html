@@ -12,13 +12,13 @@
 </head>
 <body>
   <section id="screen-splash" class="gate" aria-live="polite">
-    <h1 class="gate-brand">EXÔDUS</h1>
+    <img class="gate-logo" src="assets/logo.png" alt="EXÔDUS">
     <span class="spinner" aria-hidden="true"></span>
     <p>Carregando…</p>
   </section>
 
   <section id="screen-login" class="gate" hidden>
-    <h1 class="gate-brand">EXÔDUS</h1>
+    <img class="gate-logo" src="assets/logo.png" alt="EXÔDUS">
     <p>Sua música, sua jornada</p>
     <button id="btn-google" type="button" class="btn gate-btn">Entrar com Google</button>
     <p id="login-error" class="gate-error" role="alert" hidden></p>
@@ -65,7 +65,7 @@
         <span class="logo-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
         </span>
-        <h1 class="brand">EXÔDUS</h1>
+        <h1 class="brand"><img src="assets/nome.png" alt="EXÔDUS"></h1>
       </div>
 
       <details id="profile-menu" class="profile">
@@ -117,7 +117,7 @@
 
       <section class="home-extra">
         <h3 class="section-title">Tocam com a tela desligada</h3>
-        <p class="shelf-status">Faixas instrumentais de teste. Vídeos do YouTube pausam ao sair do app.</p>
+        <p class="shelf-status">Faixas instrumentais de teste, com controles na notificação. Vídeos do YouTube pausam ao sair do app.</p>
         <ul id="background-list" class="list shelf-list"></ul>
       </section>
     </section>
@@ -176,13 +176,16 @@
   <div id="bottom" class="bottom">
 
     <div class="player">
-      <button id="btn-lyrics" class="lyrics-toggle" aria-expanded="false">Letra ▲</button>
+      <div class="panel-actions">
+        <button id="btn-lyrics" class="lyrics-toggle" aria-expanded="false">Letra ▲</button>
+        <button id="btn-collapse" type="button" class="lyrics-toggle">Minimizar ▼</button>
+      </div>
 
       <div id="video-box" class="video-box" hidden>
         <div id="yt-player"></div>
       </div>
 
-      <div class="now">
+      <div id="now" class="now">
         <strong id="now-title">Nada tocando</strong>
         <span id="now-channel">Busque e toque em uma música</span>
       </div>
@@ -211,6 +214,9 @@
         </button>
         <button id="btn-add" type="button" aria-label="Adicionar à playlist">
           <svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>
+        </button>
+        <button id="btn-expand" type="button" aria-label="Expandir o player" hidden>
+          <svg viewBox="0 0 24 24"><path d="m12 8 6 6-1.4 1.4L12 10.8l-4.6 4.6L6 14z"/></svg>
         </button>
       </div>
     </div>

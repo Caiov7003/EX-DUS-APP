@@ -57,14 +57,22 @@ O `www/bundle.js` não é versionado: o workflow **Build APK** o gera a cada pus
 
 | Fonte | Minimizado / tela bloqueada |
 |---|---|
-| Áudio comum (elemento `<audio>`, hoje as faixas de teste) | Continua, com serviço em primeiro plano `mediaPlayback` |
+| Áudio com endereço próprio (`kind: 'audio'`, hoje as faixas de teste) | Toca no player nativo (Media3), com notificação de mídia |
 | Vídeo do YouTube | Pausa. As [políticas do YouTube](https://developers.google.com/youtube/terms/developer-policies) proíbem player em segundo plano |
 
-- O código nativo está em `native/android/` e é aplicado por `scripts/patch-android.py`, pois a pasta `android/` é recriada a cada build.
-- Durante um vídeo, a tela não apaga sozinha.
-- A notificação só abre o app (sem botões de pausar/avançar na tela de bloqueio).
-- Alguns fabricantes encerram apps para poupar bateria; nesse caso, libere o app nas configurações de bateria.
-- Para ter músicas de verdade em segundo plano, é preciso uma fonte de áudio com direito de uso (arquivos do aparelho, servidor próprio ou catálogo licenciado).
+- `PlaybackService` (Media3 `MediaSessionService`) é o dono da fila de áudio; o JavaScript só o controla (`src/services/audio-engine.js`).
+- A fila nativa é o trecho contínuo de faixas de áudio. Se o próximo item for um vídeo, ele espera o app voltar.
+- A fila e a posição são guardadas por conta e restauradas ao reabrir o app.
+- O código nativo (`native/`) é aplicado por `scripts/patch-android.py`, pois `android/` é recriada a cada build.
+- Alguns fabricantes encerram apps para poupar bateria; libere o app nas configurações de bateria se o som parar.
+
+## Player recolhido
+
+"Minimizar" deixa só título, tocar/pausar, próxima e expandir. Um vídeo em reprodução continua visível (200 px), como o YouTube exige.
+
+## Marca
+
+`www/assets/logo.jpg` e `nome.jpg` são os originais. As versões sem fundo, os ícones e a splash são gerados por `python3 scripts/make-assets.py` (Pillow e numpy).
 
 ## Banco de dados
 

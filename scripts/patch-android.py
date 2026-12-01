@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Aplica o código nativo no projeto Android, que é recriado a cada build."""
+"""Aplica código e recursos nativos no projeto Android, recriado a cada build."""
+import re
 import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MAIN = ROOT / 'android/app/src/main'
+APP = ROOT / 'android/app'
+MAIN = APP / 'src/main'
+MEDIA3 = '1.4.1'  # última linha que compila com compileSdk 34 (Capacitor 6)
 
 PERMISSIONS = [
     'FOREGROUND_SERVICE',
@@ -15,10 +18,19 @@ PERMISSIONS = [
 SERVICE = '''        <service
             android:name=".PlaybackService"
             android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
 '''
+SPLASH_ITEMS = '''
+        <item name="windowSplashScreenBackground">#0D0D0D</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>'''
 
 shutil.copytree(ROOT / 'native/android', MAIN / 'java', dirs_exist_ok=True)
+# Ícones e telas de abertura gerados a partir da LOGO.
+shutil.copytree(ROOT / 'native/res', MAIN / 'res', dirs_exist_ok=True)
 
 manifest = MAIN / 'AndroidManifest.xml'
 text = manifest.read_text(encoding='utf-8')
@@ -32,4 +44,23 @@ if '.PlaybackService' not in text:
     text = text.replace('</manifest>', lines + '</manifest>')
     manifest.write_text(text, encoding='utf-8')
 
-print('Android: reprodução em segundo plano configurada.')
+gradle = APP / 'build.gradle'
+text = gradle.read_text(encoding='utf-8')
+if 'androidx.media3' not in text:
+    text += f'''
+dependencies {{
+    implementation "androidx.media3:media3-exoplayer:{MEDIA3}"
+    implementation "androidx.media3:media3-session:{MEDIA3}"
+}}
+'''
+    gradle.write_text(text, encoding='utf-8')
+
+styles = MAIN / 'res/values/styles.xml'
+text = styles.read_text(encoding='utf-8')
+if 'windowSplashScreenAnimatedIcon' not in text:
+    text, found = re.subn(r'(<style name="AppTheme\.NoActionBarLaunch"[^>]*>)',
+                          lambda m: m.group(1) + SPLASH_ITEMS, text)
+    assert found == 1, 'tema de abertura não encontrado'
+    styles.write_text(text, encoding='utf-8')
+
+print('Android: player em segundo plano, ícone e splash configurados.')
