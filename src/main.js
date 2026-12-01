@@ -5,6 +5,8 @@ import {
 } from './services/auth.js';
 import { fetchProfile, saveGenres, saveNickname } from './services/users.js';
 import { createSearch } from './services/search.js';
+import { createAudiusSearch } from './services/audius.js';
+import { initLocal, setLocalUser } from './ui/local.js';
 import { read, write } from './services/storage.js';
 import { cleanGenres } from './domain/genres.js';
 import { $, setError, showScreen, toast } from './ui/screens.js';
@@ -45,6 +47,7 @@ function openHome(profile) {
   activeProfile = profile;
   renderHeader(profile);
   setLibraryUser(profile.uid);
+  setLocalUser(profile.uid);
   setLyricsUser(profile.uid);
   restoreSession(profile.uid);
   // Quem ainda não tem estilos vê a escolha uma vez (pode pular).
@@ -58,6 +61,7 @@ function resetApp() {
   resetPlayer();
   clearSearch();
   setLibraryUser(null);
+  setLocalUser(null);
   setLyricsUser(null);
   resetSuggestions();
 }
@@ -165,10 +169,11 @@ async function handleLogout() {
 function start() {
   const search = createSearch({ apiKey: YOUTUBE_API_KEY });
   initPlayer();
-  initSearch(search);
+  initSearch({ audio: createAudiusSearch(), video: search });
   initHome(search);
   initLibrary({ onHome: clearSearch });
   initLyrics();
+  initLocal();
   initGenres({ onSave: handleGenres, onSkip: skipGenres });
   onPlayer('track', track => markPlaying(track?.id));
   $('btn-genres').addEventListener('click', chooseGenres);

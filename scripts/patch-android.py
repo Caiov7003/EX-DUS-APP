@@ -14,7 +14,11 @@ PERMISSIONS = [
     'FOREGROUND_SERVICE_MEDIA_PLAYBACK',
     'POST_NOTIFICATIONS',
     'WAKE_LOCK',
+    'READ_MEDIA_AUDIO',  # Android 13+
+    'READ_EXTERNAL_STORAGE',  # até o Android 12
 ]
+# Limite de versão de permissões que o Android novo substituiu.
+MAX_SDK = {'READ_EXTERNAL_STORAGE': 32}
 SERVICE = '''        <service
             android:name=".PlaybackService"
             android:exported="false"
@@ -37,7 +41,8 @@ text = manifest.read_text(encoding='utf-8')
 if '.PlaybackService' not in text:
     assert '</application>' in text and '</manifest>' in text, 'manifesto inesperado'
     lines = ''.join(
-        f'    <uses-permission android:name="android.permission.{name}" />\n'
+        f'    <uses-permission android:name="android.permission.{name}"'
+        + (f' android:maxSdkVersion="{MAX_SDK[name]}"' if name in MAX_SDK else '') + ' />\n'
         for name in PERMISSIONS if f'android.permission.{name}"' not in text
     )
     text = text.replace('</application>', SERVICE + '    </application>')

@@ -41,6 +41,20 @@ export function fromYouTubeItems(items) {
     }));
 }
 
+/** Faixas do Audius; descarta as que não podem ser tocadas. */
+export function fromAudiusItems(items, streamUrl) {
+  return (Array.isArray(items) ? items : [])
+    .filter(item => item?.id && item.title && item.is_streamable !== false && !item.is_delete)
+    .map(item => ({
+      id: `au-${item.id}`,
+      title: String(item.title),
+      channel: String(item.user?.name || item.user?.handle || 'Artista do Audius'),
+      thumbnail: item.artwork?.['480x480'] ?? item.artwork?.['150x150'] ?? '',
+      kind: 'audio',
+      url: streamUrl(item.id)
+    }));
+}
+
 const plain = text => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /** Filtra o catálogo de demonstração; sem correspondência, devolve todo ele. */

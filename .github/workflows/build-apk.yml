@@ -84,6 +84,7 @@ jobs:
           AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt
           APK=android/app/build/outputs/apk/debug/app-debug.apk
           "$AAPT" dump badging "$APK" | grep -E "application-label:|FOREGROUND_SERVICE|POST_NOTIFICATIONS|WAKE_LOCK"
+          "$AAPT" dump permissions "$APK" | grep -qF "android.permission.READ_MEDIA_AUDIO"
           "$AAPT" dump xmltree "$APK" AndroidManifest.xml | grep -A3 "PlaybackService"
           "$AAPT" dump badging "$APK" | grep -qF "application-label:'EXÔDUS'"
           "$AAPT" dump resources "$APK" | grep -E "drawable/splash_icon|mipmap/ic_launcher_foreground"

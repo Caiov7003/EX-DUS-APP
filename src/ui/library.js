@@ -5,7 +5,7 @@ import { currentTrack, currentTrackId, onPlayer, playFrom } from './player.js';
 import { read, write } from '../services/storage.js';
 import {
   addRecent, addToPlaylist, cleanPlaylists, cleanRecent, createPlaylist,
-  normalizePlaylistName, removeFromPlaylist
+  normalizePlaylistName, removeFromPlaylist, toTrack
 } from '../domain/library.js';
 
 let uid = null;
@@ -27,7 +27,12 @@ function setPlaylists(next) {
   renderPlaylists();
 }
 
-export const addButton = track => actionButton('+', `Adicionar à playlist: ${track.title}`, () => openPicker(track));
+// Arquivo escolhido no navegador some ao fechar: não pode ir para playlist.
+const canSave = track => toTrack(track) !== null;
+
+export const addButton = track => (canSave(track)
+  ? actionButton('+', `Adicionar à playlist: ${track.title}`, () => openPicker(track))
+  : null);
 
 function renderRecent() {
   $('recent-section').hidden = recent.length === 0;
@@ -87,6 +92,10 @@ export function openPicker(track) {
     toast('Toque uma música primeiro.');
     return;
   }
+  if (!canSave(track)) {
+    toast('Este arquivo vale só até fechar o app e não entra em playlists.');
+    return;
+  }
   pending = track;
   $('modal-name').value = '';
   $('modal-list').replaceChildren(...playlists.map(p => playlistRow(p, () => choose(p))));
@@ -96,7 +105,8 @@ export function openPicker(track) {
 export function showView(name) {
   $('view-home').hidden = name !== 'home';
   $('view-playlists').hidden = name !== 'playlists';
-  $('search-form').hidden = name !== 'home';
+  $('view-local').hidden = name !== 'local';
+  $('search-area').hidden = name !== 'home';
   for (const tab of document.querySelectorAll('.tab')) {
     tab.classList.toggle('active', tab.dataset.view === name);
   }

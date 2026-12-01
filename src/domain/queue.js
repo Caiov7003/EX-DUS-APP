@@ -1,5 +1,8 @@
 import { toTrack } from './library.js';
 
+const MAX_RUN = 200;
+const MAX_RUN_BEFORE = 50;
+
 /**
  * Trecho contínuo de faixas de áudio em torno de "index": é a fila que o player
  * nativo consegue tocar sozinho (vídeos do YouTube interrompem o trecho).
@@ -7,8 +10,9 @@ import { toTrack } from './library.js';
 export function audioRun(queue, index) {
   let start = index;
   let end = index;
-  while (start > 0 && queue[start - 1].kind === 'audio') start -= 1;
-  while (end < queue.length - 1 && queue[end + 1].kind === 'audio') end += 1;
+  // Bibliotecas grandes vão em blocos; o player carrega o próximo ao terminar.
+  while (start > 0 && index - start < MAX_RUN_BEFORE && queue[start - 1].kind === 'audio') start -= 1;
+  while (end < queue.length - 1 && end - start + 1 < MAX_RUN && queue[end + 1].kind === 'audio') end += 1;
   return { tracks: queue.slice(start, end + 1), index: index - start };
 }
 

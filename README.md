@@ -57,7 +57,7 @@ O `www/bundle.js` não é versionado: o workflow **Build APK** o gera a cada pus
 
 | Fonte | Minimizado / tela bloqueada |
 |---|---|
-| Áudio com endereço próprio (`kind: 'audio'`, hoje as faixas de teste) | Toca no player nativo (Media3), com notificação de mídia |
+| Áudio (`kind: 'audio'`): Audius, músicas do aparelho e faixas de teste | Toca no player nativo (Media3), com notificação de mídia e capa |
 | Vídeo do YouTube | Pausa. As [políticas do YouTube](https://developers.google.com/youtube/terms/developer-policies) proíbem player em segundo plano |
 
 - `PlaybackService` (Media3 `MediaSessionService`) é o dono da fila de áudio; o JavaScript só o controla (`src/services/audio-engine.js`).
@@ -68,7 +68,18 @@ O `www/bundle.js` não é versionado: o workflow **Build APK** o gera a cada pus
 
 ## Player recolhido
 
-"Minimizar" deixa só título, tocar/pausar, próxima e expandir. Um vídeo em reprodução continua visível (200 px), como o YouTube exige.
+Capa, título, artista, progresso, anterior, tocar/pausar, próxima e expandir. O vídeo fica oculto. Como o YouTube não permite tocar sem o vídeo na tela, minimizar **pausa o vídeo**; tocar de novo expande e continua. Áudio não é interrompido.
+
+## Fontes de áudio (Audius)
+
+A busca tem duas fontes: **Áudio** ([Audius](https://audius.co), padrão) e **Vídeo** (YouTube). O Audius não exige chave para leitura e tem principalmente artistas independentes. Uso sujeito aos [termos da API](https://audius.co/documents/ApiTerms.pdf), que pedem mostrar aos usuários os termos e a política de privacidade do Audius e limitam cache à sessão. Revise antes de distribuir o app.
+
+## Minhas Músicas
+
+- No app: **Buscar no aparelho** lista a biblioteca do Android (`READ_MEDIA_AUDIO`; até o Android 12, `READ_EXTERNAL_STORAGE`), até 1000 faixas. **Escolher arquivos** abre o seletor do Android e guarda o acesso (até 100). Código em `LocalMusicPlugin.java`.
+- No navegador: `<input type="file">`; os arquivos valem até fechar a página.
+
+No app Android os controles de tela de bloqueio vêm da `MediaSession` nativa. `navigator.mediaSession` (`src/services/media-session.js`) é usado só no navegador.
 
 ## Marca
 

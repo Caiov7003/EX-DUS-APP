@@ -2,10 +2,15 @@ import { $ } from './screens.js';
 import { currentTrackId, playFrom, setSuggestedTracks } from './player.js';
 import { addButton } from './library.js';
 import { markPlaying, trackRow } from './rows.js';
+import { read, write } from '../services/storage.js';
 
 const INITIAL_STATUS = 'Busque uma música para começar.';
 
-let search;
+const TITLES = { youtube: 'Resultados do YouTube', audius: 'Áudio do Audius', demo: 'Demonstração' };
+const STORED = 'fonte';
+
+let searches;   // { audio, video }
+let chosen = 'audio';
 let request = 0; // descarta respostas de buscas antigas
 
 function render(tracks) {
@@ -17,8 +22,17 @@ function render(tracks) {
   markPlaying(currentTrackId());
 }
 
+function chooseSource(name) {
+  chosen = name;
+  for (const chip of document.querySelectorAll('[data-source]')) {
+    const active = chip.dataset.source === name;
+    chip.classList.toggle('selected', active);
+    chip.setAttribute('aria-pressed', String(active));
+  }
+}
+
 async function handleSubmit(event) {
-  event.preventDefault();
+  event?.preventDefault();
   const term = $('search').value.trim();
   if (!term) {
     $('status').textContent = 'Digite o nome de uma música ou artista.';
@@ -28,11 +42,13 @@ async function handleSubmit(event) {
   const mine = ++request;
   $('status').textContent = 'Buscando…';
   render([]);
+  $('audius-legal').hidden = true;
 
-  const { source, tracks, notice } = await search(term);
+  const { source, tracks, notice } = await searches[chosen](term);
   if (mine !== request) return;
 
-  $('results-title').textContent = source === 'youtube' ? 'Resultados do YouTube' : 'Demonstração';
+  $('results-title').textContent = TITLES[source];
+  $('audius-legal').hidden = source !== 'audius' || !tracks.length;
   const count = tracks.length === 1 ? '1 resultado' : `${tracks.length} resultados`;
   $('status').textContent = notice
     ?? (tracks.length ? `${count} para “${term}”` : `Nada encontrado para “${term}”.`);
@@ -44,13 +60,23 @@ async function handleSubmit(event) {
 export function clearSearch() {
   request += 1;
   render([]);
+  $('audius-legal').hidden = true;
   $('search').value = '';
   $('results-title').textContent = 'Resultados';
   $('status').textContent = INITIAL_STATUS;
 }
 
-export function initSearch(searchFn) {
-  search = searchFn;
+export function initSearch(sources) {
+  searches = sources;
+  chooseSource(read(STORED) === 'video' ? 'video' : 'audio');
+  for (const chip of document.querySelectorAll('[data-source]')) {
+    chip.addEventListener('click', () => {
+      chooseSource(chip.dataset.source);
+      write(STORED, chosen);
+      // Já havia uma busca: repete na nova fonte.
+      if ($('search').value.trim()) handleSubmit();
+    });
+  }
   $('search-form').addEventListener('submit', handleSubmit);
   // O "x" do campo de busca (ou apagar tudo) volta ao início.
   $('search').addEventListener('input', () => { if (!$('search').value) clearSearch(); });

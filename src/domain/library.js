@@ -13,11 +13,15 @@ export function toTrack(value) {
     thumbnail: String(value.thumbnail ?? '')
   };
   if (value.kind === 'youtube' && value.videoId) return { ...base, kind: 'youtube', videoId: String(value.videoId) };
-  if (value.kind === 'audio' && /^https:\/\//.test(value.url)) return { ...base, kind: 'audio', url: value.url };
+  // content:// é arquivo do aparelho. blob: (navegador) morre ao fechar e não é guardado.
+  if (value.kind === 'audio' && /^(https|content):\/\//.test(value.url)) return { ...base, kind: 'audio', url: value.url };
   return null;
 }
 
 const tracks = list => (Array.isArray(list) ? list : []).map(toTrack).filter(Boolean);
+
+/** Arquivos escolhidos que continuam abrindo depois de fechar o app. */
+export const cleanLocal = tracks;
 
 export const cleanRecent = list => tracks(list).slice(0, MAX_RECENT);
 
@@ -40,8 +44,10 @@ export function createPlaylist(playlists, name, id) {
 }
 
 export function addToPlaylist(playlists, playlistId, track) {
-  return playlists.map(p => (p.id !== playlistId || p.tracks.some(t => t.id === track.id)
-    ? p : { ...p, tracks: [...p.tracks, toTrack(track)] }));
+  const saved = toTrack(track);
+  if (!saved) return playlists;
+  return playlists.map(p => (p.id !== playlistId || p.tracks.some(t => t.id === saved.id)
+    ? p : { ...p, tracks: [...p.tracks, saved] }));
 }
 
 export function removeFromPlaylist(playlists, playlistId, trackId) {

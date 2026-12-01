@@ -722,6 +722,27 @@ body.video-on .topbar { position: relative; }
 .brand { line-height: 0; }
 .brand img { height: 36px; width: auto; }
 
+/* ---------- Capa ---------- */
+
+.now-art {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+  margin: 0 auto 6px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 14px;
+  font-size: 2rem;
+  color: var(--accent-light);
+  background: linear-gradient(135deg, #8A3A00, #2A1200);
+}
+
+.now-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Expandido, o vídeo ocupa o lugar da capa. */
+.bottom.is-video:not(.mini) .now-art { display: none; }
+
 /* ---------- Player recolhido ---------- */
 
 .panel-actions { display: flex; justify-content: center; gap: 8px; }
@@ -731,23 +752,37 @@ body.video-on .topbar { position: relative; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
-  padding-top: 8px;
-  padding-bottom: 8px;
+  gap: 2px 8px;
+  padding: 8px 10px 4px;
 }
 
+/* Recolhido é só áudio: o vídeo some e fica pausado (ver player.js). */
+.bottom.mini .video-box,
 .bottom.mini .panel-actions,
-.bottom.mini .progress,
 .bottom.mini .background-note,
 .bottom.mini #btn-repeat,
-.bottom.mini #btn-prev,
 .bottom.mini #btn-add { display: none; }
 
-.bottom.mini .now { flex: 1; text-align: left; margin: 0; cursor: pointer; }
+.bottom.mini .now-art { width: 44px; height: 44px; margin: 0; border-radius: 8px; font-size: 1.2rem; cursor: pointer; }
+.bottom.mini .now { flex: 1; text-align: left; cursor: pointer; }
 .bottom.mini .now > * { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.bottom.mini .controls { gap: 2px; margin: 0; }
-.bottom.mini .controls .play { width: 44px; height: 44px; }
+.bottom.mini .controls { gap: 0; }
+.bottom.mini .controls button { width: 38px; height: 44px; }
+.bottom.mini .controls .play { width: 44px; }
+.bottom.mini .progress { order: 1; flex: 0 0 100%; }
+.bottom.mini #seek { height: 20px; }
 
-/* O YouTube exige o vídeo visível (mínimo 200x200) enquanto toca. */
-.bottom.mini .video-box { flex: 0 0 100%; height: 200px; margin: 0; }
-body:not(.video-playing) .bottom.mini .video-box { display: none; }
+/* ---------- Fonte da busca ---------- */
+
+.source-chips { display: flex; gap: 8px; margin-top: 10px; }
+.source-chips .chip { flex: 1; min-height: 34px; padding: 0 8px; font-size: 0.8rem; }
+
+.legal { margin: 14px 0; color: var(--muted); font-size: 0.75rem; text-align: center; }
+.legal a { color: var(--accent-light); }
+
+/* ---------- Minhas Músicas ---------- */
+
+.local-actions { display: flex; gap: 8px; margin-bottom: 12px; }
+.local-actions .btn { flex: 1; margin: 0; }
+#btn-play-local { width: 100%; margin-bottom: 12px; }
+.tab { min-width: 0; }

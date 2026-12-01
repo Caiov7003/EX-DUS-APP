@@ -24,7 +24,8 @@ function nativeEngine(plugin, onState) {
     load(tracks, index, position, repeat) {
       generation = Math.max(Date.now(), generation + 1);
       state = { ...EMPTY, id: tracks[index].id, position };
-      const queue = tracks.map(({ id, url, title, channel }) => ({ id, url, title, channel }));
+      const queue = tracks.map(({ id, url, title, channel, thumbnail }) =>
+        ({ id, url, title, channel, artwork: thumbnail }));
       plugin.load({ tracks: queue, index, position, repeat, generation }).catch(fail);
     },
     play: () => plugin.play().catch(fail),

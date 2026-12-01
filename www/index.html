@@ -85,6 +85,7 @@
       </details>
     </div>
 
+    <div id="search-area">
     <form id="search-form" class="row-form">
       <label class="search-field">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 4.2 12.6l5.1 5.1 1.4-1.4-5.1-5.1A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>
@@ -92,6 +93,11 @@
       </label>
       <button type="submit" class="btn">Buscar</button>
     </form>
+    <div class="source-chips" role="group" aria-label="Onde buscar">
+      <button type="button" class="chip" data-source="audio">Áudio · tela desligada</button>
+      <button type="button" class="chip" data-source="video">Vídeo · YouTube</button>
+    </div>
+    </div>
   </header>
 
   <main id="main">
@@ -103,6 +109,8 @@
       <h3 id="results-title" class="section-title">Resultados</h3>
       <p id="status" class="empty" role="status">Busque uma música para começar.</p>
       <ul id="result-list" class="list card-grid"></ul>
+      <p id="audius-legal" class="legal" hidden>Músicas fornecidas pelo <a href="https://audius.co" target="_blank" rel="noopener">Audius</a> ·
+        <a href="https://audius.co/documents/ApiTerms.pdf" target="_blank" rel="noopener">Termos da API e privacidade</a></p>
 
       <section id="recent-section" class="home-extra" hidden>
         <h3 class="section-title">Ouvidas recentemente</h3>
@@ -117,7 +125,7 @@
 
       <section class="home-extra">
         <h3 class="section-title">Tocam com a tela desligada</h3>
-        <p class="shelf-status">Faixas instrumentais de teste, com controles na notificação. Vídeos do YouTube pausam ao sair do app.</p>
+        <p class="shelf-status">Faixas instrumentais de teste. Buscas em Áudio e músicas do aparelho também continuam com a tela desligada; vídeos do YouTube pausam.</p>
         <ul id="background-list" class="list shelf-list"></ul>
       </section>
     </section>
@@ -141,6 +149,18 @@
         <button id="btn-play-all" type="button" class="btn">▶ Tocar tudo</button>
         <button id="btn-delete" class="btn btn-outline">Excluir playlist</button>
       </div>
+    </section>
+
+    <section id="view-local" class="view" hidden>
+      <h2>Minhas músicas</h2>
+      <div class="local-actions">
+        <button id="btn-scan" type="button" class="btn" hidden>Buscar no aparelho</button>
+        <button id="btn-pick" type="button" class="btn btn-outline">Escolher arquivos</button>
+      </div>
+      <input id="local-input" type="file" accept="audio/*" multiple hidden>
+      <p id="local-status" class="shelf-status" role="status"></p>
+      <button id="btn-play-local" type="button" class="btn" hidden>▶ Tocar tudo</button>
+      <ul id="local-list" class="list"></ul>
     </section>
   </main>
 
@@ -185,12 +205,17 @@
         <div id="yt-player"></div>
       </div>
 
+      <div id="now-art" class="now-art" aria-hidden="true">
+        <span>♪</span>
+        <img id="now-image" alt="" hidden>
+      </div>
+
       <div id="now" class="now">
         <strong id="now-title">Nada tocando</strong>
         <span id="now-channel">Busque e toque em uma música</span>
       </div>
 
-      <p id="background-note" class="background-note" role="status" hidden>O YouTube não permite tocar com o app minimizado ou a tela bloqueada. Toque em ▶ para continuar.</p>
+      <p id="background-note" class="background-note" role="status" hidden>O YouTube não permite tocar com o app minimizado ou a tela bloqueada. Toque em ▶ para continuar, ou busque em Áudio para ouvir com a tela desligada.</p>
 
       <div class="progress">
         <span id="time-current">0:00</span>
@@ -229,6 +254,10 @@
       <button class="tab" data-view="playlists">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h13v2H3zm0 5h13v2H3zm0 5h9v2H3zm15-5h4v2h-2v6a3 3 0 1 1-2-2.8z"/></svg>
         <span>Playlists</span>
+      </button>
+      <button class="tab" data-view="local">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h10V5zm6 2h3v2h-2v5a2.5 2.5 0 1 1-1-2z"/></svg>
+        <span>Minhas Músicas</span>
       </button>
     </nav>
   </div>

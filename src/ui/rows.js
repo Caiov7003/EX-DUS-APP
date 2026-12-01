@@ -21,6 +21,8 @@ function cover(track) {
   const image = element('img', 'cover');
   image.alt = '';
   image.loading = 'lazy';
+  // Capa que não carrega vira a nota musical.
+  image.addEventListener('error', () => image.replaceWith(element('span', 'cover', '♪')));
   image.src = track.thumbnail;
   return image;
 }

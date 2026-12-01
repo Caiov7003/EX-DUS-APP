@@ -5,6 +5,7 @@ import { getYouTubePlayer } from '../services/youtube-player.js';
 import { read, write } from '../services/storage.js';
 import { keepScreenOn } from '../services/native-playback.js';
 import { createAudioEngine } from '../services/audio-engine.js';
+import { initMediaSession, setMediaPlaying, setMediaTrack } from '../services/media-session.js';
 
 // Estados informados pela API do YouTube.
 const YT_ENDED = 0;
@@ -50,8 +51,7 @@ function setPlaying(value) {
   playing = value;
   // Com um vídeo visível a tela não apaga sozinha.
   keepScreenOn(value && isVideo());
-  // O vídeo recolhido só aparece enquanto toca (o YouTube exige player visível).
-  document.body.classList.toggle('video-playing', value && isVideo());
+  setMediaPlaying(value);
   if (value) {
     failed = false;
     skips = 0;
@@ -96,13 +96,24 @@ function save() {
   write(`${uid}.player`, snapshotPlayer(queue, index, position().time));
 }
 
+/** Capa (miniatura) do painel; sem imagem, fica a nota musical. */
+function showArt(track) {
+  const image = $('now-image');
+  image.hidden = !track?.thumbnail;
+  if (track?.thumbnail) image.src = track.thumbnail;
+  else image.removeAttribute('src');
+}
+
 /** Atualiza o painel para a faixa atual. */
 function showTrack() {
   const track = current();
   $('now-title').textContent = track?.title ?? 'Nada tocando';
   $('now-channel').textContent = track?.channel ?? 'Busque e toque em uma música';
+  showArt(track);
+  setMediaTrack(track);
   const video = isVideo();
   $('video-box').hidden = !video;
+  $('bottom').classList.toggle('is-video', video);
   // Com o vídeo na tela o cabeçalho passa a rolar junto, liberando espaço.
   document.body.classList.toggle('video-on', video);
   applyMini();
@@ -119,6 +130,18 @@ function applyMini() {
 function setMini(value) {
   mini = value;
   write('mini', value);
+  applyMini();
+  // Recolhido, o vídeo some; o YouTube não permite tocar sem ele na tela.
+  if (value && isVideo() && playing) {
+    youtube?.pauseVideo();
+    toast('Vídeo pausado: o YouTube só toca com o vídeo na tela.');
+  }
+}
+
+/** Antes de um vídeo tocar ele precisa estar visível (sem mudar a preferência). */
+function revealVideo() {
+  if (!mini) return;
+  mini = false;
   applyMini();
 }
 
@@ -166,7 +189,9 @@ function onAudioState(state) {
     save();
   }
   if (state.error) {
-    if (!failed) fail('Áudio indisponível. Verifique a internet.');
+    if (!failed) fail(current().url.startsWith('https:')
+      ? 'Áudio indisponível. Verifique a internet.'
+      : 'Não foi possível abrir este arquivo.');
     return;
   }
   setPlaying(state.playing);
@@ -191,8 +216,9 @@ function onYouTubeState(state) {
       onEnded();
     }
   }
-  // Vídeo que termina de carregar com o app minimizado não pode tocar.
+  // Vídeo que termina de carregar escondido (app fora ou painel recolhido) não toca.
   if (state === YT_PLAYING && document.hidden) pauseForBackground();
+  else if (state === YT_PLAYING && mini) youtube.pauseVideo();
 }
 
 function onYouTubeError(code) {
@@ -217,7 +243,10 @@ async function playAt(nextIndex, startAt = 0) {
   $('background-note').hidden = true;
   stopEngines();
   // Entre faixas de áudio a fila é só substituída, sem derrubar o serviço.
-  if (track.kind !== 'audio') audio.stop();
+  if (track.kind !== 'audio') {
+    audio.stop();
+    revealVideo();
+  }
   showTrack();
   save();
   startTimer();
@@ -305,8 +334,7 @@ function togglePlay() {
   } else if (playing) {
     youtube?.pauseVideo();
   } else {
-    // Mostra o vídeo antes de tocar, inclusive no modo recolhido.
-    document.body.classList.add('video-playing');
+    revealVideo();
     youtube?.playVideo();
   }
 }
@@ -372,6 +400,16 @@ export function initPlayer() {
   audio = createAudioEngine(onAudioState);
   mini = read('mini') === true;
   applyMini();
+  $('now-image').addEventListener('error', () => { $('now-image').hidden = true; });
+
+  // Controles da tela de bloqueio no navegador (no Android, vêm do serviço nativo).
+  initMediaSession({
+    play: () => { if (!playing) togglePlay(); },
+    pause: () => { if (playing) togglePlay(); },
+    previoustrack: () => skipBy(-1),
+    nexttrack: () => skipBy(1),
+    seekto: event => seekTo(event.seekTime)
+  });
 
   setRepeat(read('repetir') === true);
   $('btn-repeat').addEventListener('click', () => {
@@ -386,7 +424,9 @@ export function initPlayer() {
   $('btn-next').addEventListener('click', () => skipBy(1));
   $('btn-collapse').addEventListener('click', () => setMini(true));
   $('btn-expand').addEventListener('click', () => setMini(false));
-  $('now').addEventListener('click', () => { if (mini && current()) setMini(false); });
+  for (const id of ['now', 'now-art']) {
+    $(id).addEventListener('click', () => { if (mini && current()) setMini(false); });
+  }
 
   $('seek').addEventListener('input', () => {
     seeking = true;
@@ -414,6 +454,7 @@ export function initPlayer() {
     if (pausedByBackground) {
       pausedByBackground = false;
       $('background-note').hidden = false;
+      revealVideo();
       toast('O vídeo foi pausado ao sair do app.');
     }
   });

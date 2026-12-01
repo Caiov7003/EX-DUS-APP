@@ -104,6 +104,8 @@ public class PlaybackPlugin extends Plugin {
                 Uri uri = Uri.parse(track.getString("url"));
                 Bundle extras = new Bundle();
                 extras.putLong(GENERATION, generation);
+                // Capa na notificação e na tela de bloqueio.
+                String artwork = track.optString("artwork");
                 items.add(new MediaItem.Builder()
                         .setMediaId(track.getString("id"))
                         .setUri(uri)
@@ -111,6 +113,7 @@ public class PlaybackPlugin extends Plugin {
                         .setMediaMetadata(new MediaMetadata.Builder()
                                 .setTitle(track.optString("title"))
                                 .setArtist(track.optString("channel"))
+                                .setArtworkUri(artwork.startsWith("https://") ? Uri.parse(artwork) : null)
                                 .setExtras(extras)
                                 .build())
                         .build());
