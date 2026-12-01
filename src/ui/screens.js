@@ -1,6 +1,6 @@
 export const $ = id => document.getElementById(id);
 
-const SCREENS = ['splash', 'login', 'nickname', 'error', 'setup', 'app'];
+const SCREENS = ['splash', 'login', 'nickname', 'genres', 'error', 'setup', 'app'];
 
 export function showScreen(name) {
   for (const screen of SCREENS) {

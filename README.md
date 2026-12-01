@@ -1,4 +1,4 @@
-# Êxodus
+# EXÔDUS
 
 App de música para Android (Capacitor + JavaScript + Firebase).
 
@@ -46,6 +46,44 @@ A chave vai dentro do APK: antes de distribuir o app, mova a busca para um servi
 O vídeo pausa quando o app vai para segundo plano, como o YouTube exige.
 
 O `www/bundle.js` não é versionado: o workflow **Build APK** o gera a cada push na `main` ou em branches `etapa-*`.
+
+## Biblioteca, letra e segundo plano
+
+- **Histórico e playlists** ficam no aparelho (`localStorage`), separados por conta. Desinstalar o app apaga os dados.
+- **Estilos** (até 3) são salvos em `generosMusicais`. As sugestões ficam em cache por 24 horas para poupar a cota do YouTube.
+- **Letras** vêm do [LRCLIB](https://lrclib.net), base colaborativa. Podem faltar ou estar erradas; dá para buscar outra ou colar (inclusive no formato LRC, com sincronia). A licença das letras precisa ser avaliada antes de distribuir o app.
+
+## Reprodução em segundo plano
+
+| Fonte | Minimizado / tela bloqueada |
+|---|---|
+| Áudio (`kind: 'audio'`): Audius, músicas do aparelho e faixas de teste | Toca no player nativo (Media3), com notificação de mídia e capa |
+| Vídeo do YouTube | Pausa. As [políticas do YouTube](https://developers.google.com/youtube/terms/developer-policies) proíbem player em segundo plano |
+
+- `PlaybackService` (Media3 `MediaSessionService`) é o dono da fila de áudio; o JavaScript só o controla (`src/services/audio-engine.js`).
+- A fila nativa é o trecho contínuo de faixas de áudio. Se o próximo item for um vídeo, ele espera o app voltar.
+- A fila e a posição são guardadas por conta e restauradas ao reabrir o app.
+- O código nativo (`native/`) é aplicado por `scripts/patch-android.py`, pois `android/` é recriada a cada build.
+- Alguns fabricantes encerram apps para poupar bateria; libere o app nas configurações de bateria se o som parar.
+
+## Player recolhido
+
+Capa, título, artista, progresso, anterior, tocar/pausar, próxima e expandir. O vídeo fica oculto. Como o YouTube não permite tocar sem o vídeo na tela, minimizar **pausa o vídeo**; tocar de novo expande e continua. Áudio não é interrompido.
+
+## Fontes de áudio (Audius)
+
+A busca tem duas fontes: **Áudio** ([Audius](https://audius.co), padrão) e **Vídeo** (YouTube). O Audius não exige chave para leitura e tem principalmente artistas independentes. Uso sujeito aos [termos da API](https://audius.co/documents/ApiTerms.pdf), que pedem mostrar aos usuários os termos e a política de privacidade do Audius e limitam cache à sessão. Revise antes de distribuir o app.
+
+## Minhas Músicas
+
+- No app: **Buscar no aparelho** lista a biblioteca do Android (`READ_MEDIA_AUDIO`; até o Android 12, `READ_EXTERNAL_STORAGE`), até 1000 faixas. **Escolher arquivos** abre o seletor do Android e guarda o acesso (até 100). Código em `LocalMusicPlugin.java`.
+- No navegador: `<input type="file">`; os arquivos valem até fechar a página.
+
+No app Android os controles de tela de bloqueio vêm da `MediaSession` nativa. `navigator.mediaSession` (`src/services/media-session.js`) é usado só no navegador.
+
+## Marca
+
+`www/assets/logo.jpg` e `nome.jpg` são os originais. As versões sem fundo, os ícones e a splash são gerados por `python3 scripts/make-assets.py` (Pillow e numpy).
 
 ## Banco de dados
 

@@ -3,12 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Êxodus - aplicativo de música para Android",
+  "description": "EXÔDUS - aplicativo de música para Android",
   "scripts": {
     "bundle": "node scripts/bundle.js",
     "test": "node --test tests/*.test.js",
     "build": "npm run bundle && cap sync android",
-    "android:add": "npm run bundle && cap add android",
+    "android:add": "npm run bundle && cap add android && python3 scripts/patch-android.py",
     "android:sync": "npm run bundle && cap sync android",
     "android:build": "cd android && chmod +x gradlew && ./gradlew assembleDebug"
   },

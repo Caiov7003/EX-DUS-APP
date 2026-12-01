@@ -25,6 +25,15 @@ export async function fetchProfile(uid) {
   return null;
 }
 
+export async function saveGenres(uid, generosMusicais) {
+  return withTimeout(runTransaction(getServices().db, async transaction => {
+    const ref = userRef(uid);
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists()) throw new Error('perfil inexistente');
+    transaction.update(ref, { generosMusicais, atualizadoEm: serverTimestamp() });
+  }));
+}
+
 export async function saveNickname(user, nickname) {
   // Transação: exige conexão e não sobrescreve dados salvos em outro aparelho.
   return withTimeout(runTransaction(getServices().db, async transaction => {
