@@ -7,6 +7,22 @@ import {
   signOut
 } from 'firebase/auth';
 import { getServices, isNative } from './firebase.js';
+import { firebaseConfig } from '../firebase-config.js';
+import { clientProject, tokenClaims } from '../domain/token.js';
+
+/**
+ * auth/invalid-credential não diz o motivo. Junta a resposta do servidor e,
+ * se o ID de cliente for de outro projeto, avisa qual é.
+ */
+function explainDesktopError(error, idToken) {
+  if (error?.code !== 'auth/invalid-credential') return error;
+  const server = error.customData?._serverResponse?.error?.message ?? '';
+  const claims = tokenClaims(idToken);
+  const foreign = claims && clientProject(claims.aud) !== firebaseConfig.messagingSenderId;
+  const explained = new Error(`desktop-invalid-credential|${server}|${claims?.aud ?? ''}|${foreign}`);
+  explained.code = 'desktop-invalid-credential';
+  return explained;
+}
 
 /** Chama o callback com o usuário da sessão salva (ou null) e a cada mudança. */
 export function observeSession(callback) {
@@ -21,8 +37,12 @@ export async function signInWithGoogle() {
   const { auth } = getServices();
   if (window.exodusDesktop) {
     // Windows: o login abre no navegador do sistema e devolve o token.
-    const idToken = await window.exodusDesktop.googleSignIn();
-    await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+    const { idToken, accessToken } = await window.exodusDesktop.googleSignIn();
+    try {
+      await signInWithCredential(auth, GoogleAuthProvider.credential(idToken, accessToken));
+    } catch (error) {
+      throw explainDesktopError(error, idToken);
+    }
     return;
   }
   if (!isNative) {
@@ -50,6 +70,13 @@ export async function logout() {
 export function describeSignInError(error) {
   const text = `${error?.code ?? ''} ${error?.message ?? ''}`.toLowerCase();
   if (/cancel|popup-closed-by-user|12501/.test(text)) return null;
+  if (error?.code === 'desktop-invalid-credential') {
+    const [, server, aud, foreign] = error.message.split('|');
+    const hint = foreign === 'true'
+      ? ' O ID de cliente é de outro projeto do Google Cloud: crie o cliente OAuth de computador no projeto do Firebase (exodus-app-7c6a2).'
+      : '';
+    return `O Firebase recusou o login do PC.${hint} (${server || 'sem detalhe'}; cliente ${aud})`;
+  }
   if (/desktop-not-configured/.test(text)) {
     return 'Login do PC não configurado: faltam o ID e o segredo do cliente OAuth (veja o README).';
   }

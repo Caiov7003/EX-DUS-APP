@@ -109,7 +109,7 @@ Variáveis opcionais antes do build: `YOUTUBE_API_KEY` (busca em Vídeo).
 
 **Login do Google no PC.** O Google bloqueia login dentro de janelas embutidas, então o app abre o navegador do sistema (fluxo PKCE com retorno em `127.0.0.1`). Falta uma credencial própria:
 
-1. Google Cloud Console, mesmo projeto do Firebase: **Credenciais > Criar credenciais > ID do cliente OAuth > Aplicativo para computador**.
+1. Google Cloud Console, **obrigatoriamente no projeto do Firebase** (`exodus-app-7c6a2`; ID de cliente de outro projeto dá `auth/invalid-credential` se não estiver na lista de permissões do provedor Google): **Credenciais > Criar credenciais > ID do cliente OAuth > Aplicativo para computador**.
 2. Para rodar localmente, defina `EXODUS_GOOGLE_CLIENT_ID` e `EXODUS_GOOGLE_CLIENT_SECRET`.
 3. No GitHub, crie os secrets `GOOGLE_DESKTOP_CLIENT_ID` e `GOOGLE_DESKTOP_CLIENT_SECRET`. Eles vão dentro do instalador (o segredo de app de computador não é confidencial para o Google).
 

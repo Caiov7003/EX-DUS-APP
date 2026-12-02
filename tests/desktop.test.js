@@ -55,7 +55,7 @@ test('login: PKCE, troca do código por token e falhas', async () => {
   await assert.rejects(lib.googleSignIn({ openBrowser() {} }), /desktop-not-configured/);
 
   let tokenBody;
-  const fetchFn = async (url, init) => { tokenBody = new URLSearchParams(init.body); return { ok: true, json: async () => ({ id_token: 'TOKEN' }) }; };
+  const fetchFn = async (url, init) => { tokenBody = new URLSearchParams(init.body); return { ok: true, json: async () => ({ id_token: 'TOKEN', access_token: 'ACCESS' }) }; };
   const base = { clientId: 'id', clientSecret: 'sec', fetchFn };
 
   const answer = (query) => url => {
@@ -65,9 +65,18 @@ test('login: PKCE, troca do código por token e falhas', async () => {
     http.get(`${redirect}/?${query(auth.searchParams.get('state'))}`, { agent: false }, r => r.resume());
   };
 
-  assert.equal(await lib.googleSignIn({ ...base, openBrowser: answer(state => `code=abc&state=${state}`) }), 'TOKEN');
+  assert.deepEqual(await lib.googleSignIn({ ...base, openBrowser: answer(state => `code=abc&state=${state}`) }), { idToken: 'TOKEN', accessToken: 'ACCESS' });
   assert.equal(tokenBody.get('code'), 'abc');
   assert.ok(tokenBody.get('code_verifier'));
   await assert.rejects(lib.googleSignIn({ ...base, openBrowser: answer(() => 'code=abc&state=errado') }), /cancelled/);
   await assert.rejects(lib.googleSignIn({ ...base, timeoutMs: 50, openBrowser() {} }), /timeout/);
+});
+
+test('diagnóstico do idToken: lê o cliente e o projeto', async () => {
+  const { tokenClaims, clientProject } = await import('../src/domain/token.js');
+  const payload = Buffer.from(JSON.stringify({ aud: '593994750969-abc.apps.googleusercontent.com', iss: 'https://accounts.google.com' })).toString('base64url');
+  const claims = tokenClaims(`x.${payload}.y`);
+  assert.equal(claims.aud, '593994750969-abc.apps.googleusercontent.com');
+  assert.equal(clientProject(claims.aud), '593994750969');
+  assert.equal(tokenClaims('lixo'), null);
 });

@@ -112,7 +112,7 @@ function authUrl({ clientId, redirectUri, challenge, state }) {
 
 /**
  * Login do Google pelo navegador do sistema (o Google bloqueia login dentro de
- * janelas embutidas). Devolve o idToken para o Firebase.
+ * janelas embutidas). Devolve { idToken, accessToken } para o Firebase.
  * Rejeita com 'cancelled', 'timeout' ou 'desktop-not-configured'.
  */
 function googleSignIn({ clientId, clientSecret, openBrowser, fetchFn = fetch, timeoutMs = 180000 }) {
@@ -151,7 +151,7 @@ function googleSignIn({ clientId, clientSecret, openBrowser, fetchFn = fetch, ti
         });
         const body = await reply.json();
         if (!reply.ok || !body.id_token) throw new Error(body.error || 'token');
-        resolve(body.id_token);
+        resolve({ idToken: body.id_token, accessToken: body.access_token });
       } catch (error) {
         reject(error);
       }
