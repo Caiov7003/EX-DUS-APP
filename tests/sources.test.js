@@ -46,3 +46,57 @@ test('fila grande vai ao player em blocos que contêm a faixa escolhida', () => 
   assert.equal(run.tracks.length, 200);
   assert.equal(run.tracks[run.index].id, '300');
 });
+
+import { fromArchiveFiles } from '../src/domain/tracks.js';
+import { createArchiveSearch } from '../src/services/archive.js';
+import { createAudioSearch, interleave } from '../src/services/audio-search.js';
+
+const item = { identifier: 'hinos-1', title: 'Hinos', creator: ['Coral'] };
+const files = [
+  { name: 'a.flac', format: 'Flac' },
+  { name: 'a.mp3', format: 'VBR MP3' },
+  { name: 'a_64kb.mp3', format: '64Kbps MP3' },
+  { name: 'sub dir/b faixa.mp3', format: 'MP3', title: 'Segunda' },
+  { name: 'c_sample.mp3', format: 'MP3' },
+  { name: 'capa.jpg', format: 'JPEG' }
+];
+
+test('Archive: um arquivo por faixa, no melhor formato, com endereço e capa', () => {
+  const tracks = fromArchiveFiles(item, files);
+  assert.deepEqual(tracks.map(t => t.title), ['a', 'Segunda']);
+  assert.equal(tracks[0].url, 'https://archive.org/download/hinos-1/a.mp3');
+  assert.equal(tracks[1].url, 'https://archive.org/download/hinos-1/sub%20dir/b%20faixa.mp3');
+  assert.equal(tracks[0].channel, 'Coral');
+  assert.equal(tracks[0].thumbnail, 'https://archive.org/services/img/hinos-1');
+  assert.ok(tracks.every(t => t.kind === 'audio' && toTrackOk(t)));
+  assert.deepEqual(fromArchiveFiles(item, undefined), []);
+});
+const toTrackOk = t => addToPlaylist([{ id: 'p', name: 'P', tracks: [] }], 'p', t)[0].tracks.length === 1;
+
+test('Archive: busca monta as chamadas, ignora item que falha e nunca lança', async () => {
+  const urls = [];
+  const fetchFn = async url => {
+    urls.push(String(url));
+    if (url.includes('advancedsearch')) return { ok: true, json: async () => ({ response: { docs: [item, { identifier: 'quebrado' }] } }) };
+    if (url.includes('quebrado')) throw new Error('rede');
+    return { ok: true, json: async () => ({ files }) };
+  };
+  const result = await createArchiveSearch({ fetchFn })('rock "forte" (ao vivo)');
+  assert.equal(result.tracks.length, 2);
+  assert.match(decodeURIComponent(urls[0].replace(/\+/g, ' ')), /q=\(rock forte ao vivo\) AND mediatype:audio/);
+  const off = await createArchiveSearch({ fetchFn: async () => { throw new Error('offline'); } })('x');
+  assert.deepEqual([off.tracks.length, /Archive/.test(off.notice)], [0, true]);
+});
+
+test('Áudio unificado: intercala fontes e o Audius segue se o Archive falhar', async () => {
+  assert.deepEqual(interleave([[1, 2, 3], ['a']]), [1, 'a', 2, 3]);
+  const ok = (source, ids) => async () => ({ source, tracks: ids.map(id => ({ id })), notice: null });
+  const down = source => async () => ({ source, tracks: [], notice: `${source} fora` });
+
+  const both = await createAudioSearch([ok('archive', ['x', 'y']), ok('audius', ['z'])])('t');
+  assert.deepEqual([both.tracks.map(t => t.id), both.sources, both.notice], [['x', 'z', 'y'], ['archive', 'audius'], null]);
+  const reserve = await createAudioSearch([down('archive'), ok('audius', ['z'])])('t');
+  assert.deepEqual([reserve.tracks.length, reserve.sources, reserve.notice], [1, ['audius'], null]);
+  const none = await createAudioSearch([down('archive'), down('audius')])('t');
+  assert.deepEqual([none.tracks.length, none.notice], [0, 'archive fora']);
+});

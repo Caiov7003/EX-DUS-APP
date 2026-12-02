@@ -1,3 +1,4 @@
+import { titleFromFile } from './local.js';
 // Formato único de faixa usado pela busca e pelo player, sem DOM nem rede:
 // { id, title, channel, thumbnail, kind: 'youtube' | 'audio', videoId?, url? }
 
@@ -39,6 +40,36 @@ export function fromYouTubeItems(items) {
       thumbnail: snippet.thumbnails?.medium?.url ?? snippet.thumbnails?.default?.url ?? '',
       kind: 'youtube'
     }));
+}
+
+// Do melhor para o pior: o Archive guarda o mesmo áudio em vários formatos.
+const ARCHIVE_RANK = [/^vbr mp3$/i, /^mp3$/i, /mp3/i, /ogg vorbis/i];
+const archiveRank = file => ARCHIVE_RANK.findIndex(pattern => pattern.test(file.format ?? ''));
+const archiveBase = name => name.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/_?(64kb|vbr)$/i, '');
+
+/**
+ * Faixas de um item do Internet Archive (item: {identifier,title,creator}, files:
+ * lista de /metadata). Mantém um arquivo por faixa, no melhor formato tocável.
+ */
+export function fromArchiveFiles(item, files, { max = 5 } = {}) {
+  const best = new Map();
+  for (const file of Array.isArray(files) ? files : []) {
+    const rank = archiveRank(file);
+    if (rank < 0 || !file.name || /sample/i.test(file.name)) continue;
+    const key = archiveBase(file.name);
+    if (!best.has(key) || rank < best.get(key).rank) best.set(key, { file, rank });
+  }
+  const creator = [].concat(item.creator ?? [])[0];
+  const album = String(item.title ?? item.identifier);
+  const path = name => name.split('/').map(encodeURIComponent).join('/');
+  return [...best.values()].slice(0, max).map(({ file }) => ({
+    id: `ia-${item.identifier}/${file.name}`,
+    title: String(file.title || titleFromFile(file.name.split('/').pop())),
+    channel: String(file.creator || creator || album),
+    thumbnail: `https://archive.org/services/img/${encodeURIComponent(item.identifier)}`,
+    kind: 'audio',
+    url: `https://archive.org/download/${encodeURIComponent(item.identifier)}/${path(file.name)}`
+  }));
 }
 
 /** Faixas do Audius; descarta as que não podem ser tocadas. */

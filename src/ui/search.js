@@ -6,7 +6,7 @@ import { read, write } from '../services/storage.js';
 
 const INITIAL_STATUS = 'Busque uma música para começar.';
 
-const TITLES = { youtube: 'Resultados do YouTube', audius: 'Áudio do Audius', demo: 'Demonstração' };
+const TITLES = { youtube: 'Resultados do YouTube', audio: 'Áudio', demo: 'Demonstração' };
 const STORED = 'fonte';
 
 let searches;   // { audio, video }
@@ -20,6 +20,12 @@ function render(tracks) {
   $('result-list').replaceChildren(...tracks.map((track, position) =>
     trackRow(track, { onPlay: () => playFrom(tracks, position), action: addButton(track) })));
   markPlaying(currentTrackId());
+}
+
+/** Créditos obrigatórios das fontes que realmente entregaram faixas. */
+function showCredits(sources = []) {
+  for (const name of ['audius', 'archive']) $(`credit-${name}`).hidden = !sources.includes(name);
+  $('audius-legal').hidden = !sources.length;
 }
 
 function chooseSource(name) {
@@ -42,13 +48,13 @@ async function handleSubmit(event) {
   const mine = ++request;
   $('status').textContent = 'Buscando…';
   render([]);
-  $('audius-legal').hidden = true;
+  showCredits();
 
-  const { source, tracks, notice } = await searches[chosen](term);
+  const { source, sources, tracks, notice } = await searches[chosen](term);
   if (mine !== request) return;
 
   $('results-title').textContent = TITLES[source];
-  $('audius-legal').hidden = source !== 'audius' || !tracks.length;
+  showCredits(sources);
   const count = tracks.length === 1 ? '1 resultado' : `${tracks.length} resultados`;
   $('status').textContent = notice
     ?? (tracks.length ? `${count} para “${term}”` : `Nada encontrado para “${term}”.`);
@@ -60,7 +66,7 @@ async function handleSubmit(event) {
 export function clearSearch() {
   request += 1;
   render([]);
-  $('audius-legal').hidden = true;
+  showCredits();
   $('search').value = '';
   $('results-title').textContent = 'Resultados';
   $('status').textContent = INITIAL_STATUS;

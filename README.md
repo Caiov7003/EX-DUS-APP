@@ -70,9 +70,15 @@ O `www/bundle.js` não é versionado: o workflow **Build APK** o gera a cada pus
 
 Capa, título, artista, progresso, anterior, tocar/pausar, próxima e expandir. O vídeo fica oculto. Como o YouTube não permite tocar sem o vídeo na tela, minimizar **pausa o vídeo**; tocar de novo expande e continua. Áudio não é interrompido.
 
-## Fontes de áudio (Audius)
+## Fontes de áudio
 
-A busca tem duas fontes: **Áudio** ([Audius](https://audius.co), padrão) e **Vídeo** (YouTube). O Audius não exige chave para leitura e tem principalmente artistas independentes. Uso sujeito aos [termos da API](https://audius.co/documents/ApiTerms.pdf), que pedem mostrar aos usuários os termos e a política de privacidade do Audius e limitam cache à sessão. Revise antes de distribuir o app.
+A busca tem duas abas: **Áudio** e **Vídeo** (YouTube, o único que usa o player de vídeo).
+
+**Áudio** consulta ao mesmo tempo o [Internet Archive](https://archive.org) (domínio público, Creative Commons, shows ao vivo; `src/services/archive.js`) e o [Audius](https://audius.co) (artistas independentes; `src/services/audius.js`) e intercala os resultados (`src/services/audio-search.js`). Se uma fonte falhar, a outra segue. Nenhuma exige chave. A faixa toca num `<audio>` (navegador e Windows) ou no player nativo Media3 (Android), com a capa no lugar do vídeo e reprodução contínua ao minimizar ou bloquear a tela.
+
+- O Audius tem [termos da API](https://audius.co/documents/ApiTerms.pdf) que pedem mostrar aos usuários os termos e a política de privacidade deles e limitam cache à sessão. Revise antes de distribuir.
+- O catálogo do Archive varia em qualidade e licença de item para item.
+- O app não extrai áudio de vídeos do YouTube (Piped, Invidious e similares): as políticas do YouTube não permitem.
 
 ## Minhas Músicas
 

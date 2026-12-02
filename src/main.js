@@ -6,6 +6,8 @@ import {
 import { fetchProfile, saveGenres, saveNickname } from './services/users.js';
 import { createSearch } from './services/search.js';
 import { createAudiusSearch } from './services/audius.js';
+import { createArchiveSearch } from './services/archive.js';
+import { createAudioSearch } from './services/audio-search.js';
 import { initLocal, setLocalUser } from './ui/local.js';
 import { read, write } from './services/storage.js';
 import { cleanGenres } from './domain/genres.js';
@@ -169,7 +171,7 @@ async function handleLogout() {
 function start() {
   const search = createSearch({ apiKey: YOUTUBE_API_KEY });
   initPlayer();
-  initSearch({ audio: createAudiusSearch(), video: search });
+  initSearch({ audio: createAudioSearch([createArchiveSearch(), createAudiusSearch()]), video: search });
   initHome(search);
   initLibrary({ onHome: clearSearch });
   initLyrics();
