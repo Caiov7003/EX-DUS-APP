@@ -1,0 +1,64 @@
+{
+  "name": "exodus-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EXÔDUS para Windows",
+  "author": "EXÔDUS",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.exodus.music.desktop",
+    "productName": "EXODUS",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "lib.cjs",
+      "oauth.json",
+      "build/icon.ico"
+    ],
+    "extraResources": [
+      {
+        "from": "../www",
+        "to": "www",
+        "filter": [
+          "**/*",
+          "!bundle.js.map",
+          "!assets/*.jpg"
+        ]
+      }
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "EXODUS-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "EXÔDUS",
+      "deleteAppDataOnUninstall": false
+    },
+    "electronLanguages": [
+      "pt-BR",
+      "en-US"
+    ]
+  }
+}

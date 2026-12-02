@@ -786,3 +786,47 @@ body.video-on .topbar { position: relative; }
 .local-actions .btn { flex: 1; margin: 0; }
 #btn-play-local { width: 100%; margin-bottom: 12px; }
 .tab { min-width: 0; }
+
+/* ---------- Janela larga (PC) ---------- */
+
+@media (min-width: 820px) {
+  .topbar { padding-left: max(24px, calc((100% - 1120px) / 2)); padding-right: max(24px, calc((100% - 1120px) / 2)); }
+  main { max-width: 1168px; margin: 0 auto; padding: 24px 24px 200px; }
+  .card-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+  .shelf-list .item { flex-basis: 190px; }
+  .local-actions { max-width: 560px; }
+  .local-actions .btn { white-space: nowrap; }
+  .sheet { max-width: 520px; margin: 0 auto; border-radius: 20px; }
+  .modal { align-items: center; }
+  .lyrics-panel { padding-left: max(24px, calc((100% - 760px) / 2)); padding-right: max(24px, calc((100% - 760px) / 2)); }
+  .profile-panel { width: 280px; }
+
+  /* Barra do player ocupa a largura toda, com o conteúdo centralizado. */
+  .bottom { border-radius: 0; }
+  .player { width: 100%; max-width: 1120px; margin: 0 auto; padding: 8px 24px; }
+  .tabs { justify-content: center; }
+  .tab { flex: 0 1 200px; flex-direction: row; justify-content: center; gap: 8px; }
+
+  /* Expandido: capa ou vídeo à esquerda; título, progresso e controles à direita. */
+  .bottom:not(.mini) .player {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "actions actions" "media now" "media progress" "media controls";
+    align-items: center;
+    column-gap: 24px;
+  }
+  .bottom:not(.mini) .panel-actions { grid-area: actions; justify-content: flex-start; }
+  .bottom:not(.mini) .lyrics-toggle { margin: 0 0 4px; }
+  .bottom:not(.mini) .video-box,
+  .bottom:not(.mini) .now-art { grid-area: media; margin: 0; }
+  .bottom:not(.mini) .now-art { width: 150px; height: 150px; }
+  .bottom:not(.mini) .now { grid-area: now; text-align: left; }
+  .bottom:not(.mini) .now strong { font-size: 1.15rem; }
+  .bottom:not(.mini) .progress { grid-area: progress; }
+  .bottom:not(.mini) .controls { grid-area: controls; justify-content: flex-start; }
+  .bottom:not(.mini) .background-note { grid-column: 1 / -1; }
+
+  /* Recolhido: uma linha só, com a barra de progresso entre o título e os botões. */
+  .bottom.mini .progress { order: 0; flex: 1 1 260px; }
+  .bottom.mini .now { flex: 0 1 280px; }
+}

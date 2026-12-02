@@ -9,7 +9,7 @@ import { cleanLocal } from '../domain/library.js';
 import { mergeTracks, toLocalTrack } from '../domain/local.js';
 
 // O Android limita quantos arquivos um app guarda permissão para reabrir.
-const MAX_PICKED = 100;
+const MAX_PICKED = localMusic?.pickAudioFolder ? 1000 : 100;
 
 let uid = null;
 let device = []; // biblioteca do Android
@@ -26,8 +26,9 @@ function render(message) {
     trackRow(track, { onPlay: () => playFrom(tracks, index), action: addButton(track) })));
   $('btn-play-local').hidden = !tracks.length;
   const count = tracks.length === 1 ? '1 música' : `${tracks.length} músicas`;
-  $('local-status').textContent = message ?? (tracks.length ? count : (localMusic
+  $('local-status').textContent = message ?? (tracks.length ? count : (localMusic?.listDeviceMusic
     ? 'Toque em "Buscar no aparelho" para listar suas músicas.'
+    : localMusic ? 'Escolha arquivos ou uma pasta com suas músicas (MP3, WAV, FLAC, OGG…).'
     : 'Escolha arquivos de áudio. No navegador eles valem até fechar a página.'));
   markPlaying(currentTrackId());
 }
@@ -59,11 +60,11 @@ function addPicked(tracks) {
   render();
 }
 
-// No app, o seletor nativo devolve content://, que o player em segundo plano lê.
-async function pickNative() {
+// No app, o seletor nativo devolve endereços que o player em segundo plano lê.
+async function pickNative(method) {
   const mine = session;
   try {
-    const { tracks } = await localMusic.pickAudioFiles();
+    const { tracks } = await localMusic[method]();
     if (mine === session) addPicked(tracks.map(toLocalTrack));
   } catch (error) {
     console.warn(error);
@@ -93,13 +94,16 @@ export function setLocalUser(nextUid) {
 }
 
 export function initLocal() {
-  $('btn-scan').hidden = !localMusic;
+  $('btn-scan').hidden = !localMusic?.listDeviceMusic;
+  $('btn-folder').hidden = !localMusic?.pickAudioFolder;
   $('btn-scan').addEventListener('click', () => scan({ prompt: true }));
-  $('btn-pick').addEventListener('click', () => (localMusic ? pickNative() : $('local-input').click()));
+  $('btn-folder').addEventListener('click', () => pickNative('pickAudioFolder'));
+  $('btn-pick').addEventListener('click', () =>
+    (localMusic ? pickNative('pickAudioFiles') : $('local-input').click()));
   $('local-input').addEventListener('change', handleFiles);
   $('btn-play-local').addEventListener('click', () => playFrom(allTracks(), 0));
   document.querySelector('.tab[data-view="local"]').addEventListener('click', () => {
-    if (localMusic) scan({ prompt: false });
+    if (localMusic?.listDeviceMusic) scan({ prompt: false });
     markPlaying(currentTrackId());
   });
   render();

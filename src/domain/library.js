@@ -13,8 +13,8 @@ export function toTrack(value) {
     thumbnail: String(value.thumbnail ?? '')
   };
   if (value.kind === 'youtube' && value.videoId) return { ...base, kind: 'youtube', videoId: String(value.videoId) };
-  // content:// é arquivo do aparelho. blob: (navegador) morre ao fechar e não é guardado.
-  if (value.kind === 'audio' && /^(https|content):\/\//.test(value.url)) return { ...base, kind: 'audio', url: value.url };
+  // content:// (Android) e exodus-file:// (Windows) são arquivos do aparelho. blob: (navegador) morre ao fechar e não é guardado.
+  if (value.kind === 'audio' && /^(https|content|exodus-file):\/\//.test(value.url)) return { ...base, kind: 'audio', url: value.url };
   return null;
 }
 

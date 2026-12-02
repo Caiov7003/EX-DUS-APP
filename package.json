@@ -10,7 +10,10 @@
     "build": "npm run bundle && cap sync android",
     "android:add": "npm run bundle && cap add android && python3 scripts/patch-android.py",
     "android:sync": "npm run bundle && cap sync android",
-    "android:build": "cd android && chmod +x gradlew && ./gradlew assembleDebug"
+    "android:build": "cd android && chmod +x gradlew && ./gradlew assembleDebug",
+    "desktop:install": "npm --prefix desktop install",
+    "desktop:dev": "npm run bundle && npm --prefix desktop start",
+    "desktop:build": "npm run bundle && npm --prefix desktop run dist"
   },
   "dependencies": {
     "@capacitor-firebase/authentication": "^6.3.1",
