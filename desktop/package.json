@@ -16,14 +16,37 @@
   "build": {
     "appId": "com.exodus.music.desktop",
     "productName": "EXODUS",
-    "directories": { "output": "dist" },
-    "files": ["main.cjs", "preload.cjs", "lib.cjs", "oauth.json", "build/icon.ico"],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "lib.cjs",
+      "oauth.json",
+      "build/icon.ico"
+    ],
     "extraResources": [
-      { "from": "../www", "to": "www", "filter": ["**/*", "!bundle.js.map", "!assets/*.jpg"] }
+      {
+        "from": "../www",
+        "to": "www",
+        "filter": [
+          "**/*",
+          "!bundle.js.map",
+          "!assets/*.jpg"
+        ]
+      }
     ],
     "asar": true,
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.ico",
       "artifactName": "EXODUS-Setup-${version}.exe"
     },
@@ -33,6 +56,9 @@
       "shortcutName": "EXÔDUS",
       "deleteAppDataOnUninstall": false
     },
-    "compression": "maximum"
+    "electronLanguages": [
+      "pt-BR",
+      "en-US"
+    ]
   }
 }
