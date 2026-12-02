@@ -1,4 +1,10 @@
-// Músicas do aparelho via plugin nativo (native/android). No navegador não existe.
+// Acesso a músicas do aparelho: plugin Android, ponte do Windows ou nada (navegador).
+//   Android: listDeviceMusic() e pickAudioFiles()
+//   Windows: pickAudioFiles() e pickAudioFolder()
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
-export const localMusic = Capacitor.isNativePlatform() ? registerPlugin('ExodusLocalMusic') : null;
+const desktop = typeof window !== 'undefined' ? window.exodusDesktop : null;
+
+export const localMusic = Capacitor.isNativePlatform()
+  ? registerPlugin('ExodusLocalMusic')
+  : (desktop ?? null);

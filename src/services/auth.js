@@ -19,6 +19,12 @@ export function currentUser() {
 
 export async function signInWithGoogle() {
   const { auth } = getServices();
+  if (window.exodusDesktop) {
+    // Windows: o login abre no navegador do sistema e devolve o token.
+    const idToken = await window.exodusDesktop.googleSignIn();
+    await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+    return;
+  }
   if (!isNative) {
     // Apenas para testar no navegador do computador.
     await signInWithPopup(auth, new GoogleAuthProvider());
@@ -44,6 +50,10 @@ export async function logout() {
 export function describeSignInError(error) {
   const text = `${error?.code ?? ''} ${error?.message ?? ''}`.toLowerCase();
   if (/cancel|popup-closed-by-user|12501/.test(text)) return null;
+  if (/desktop-not-configured/.test(text)) {
+    return 'Login do PC não configurado: faltam o ID e o segredo do cliente OAuth (veja o README).';
+  }
+  if (/timeout/.test(text)) return 'O login demorou demais. Tente de novo.';
   if (/network/.test(text)) return 'Sem conexão. Verifique a internet e tente de novo.';
   if (/(^|\D)10(\D|$)|developer_error/.test(text)) {
     return 'Login não configurado para este APK. Confira a impressão SHA-1 no Firebase (erro 10).';

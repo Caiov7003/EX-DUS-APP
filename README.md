@@ -85,6 +85,42 @@ No app Android os controles de tela de bloqueio vêm da `MediaSession` nativa. `
 
 `www/assets/logo.jpg` e `nome.jpg` são os originais. As versões sem fundo, os ícones e a splash são gerados por `python3 scripts/make-assets.py` (Pillow e numpy).
 
+## Versão para Windows (Electron)
+
+Mesma interface do Android (`www/` e `src/`), dentro de uma janela Electron (`desktop/`).
+
+| Arquivo | Função |
+|---|---|
+| `desktop/main.cjs` | Janela, servidor local de `www/`, protocolo `exodus-file://` e diálogos de arquivo |
+| `desktop/preload.cjs` | Ponte segura `window.exodusDesktop` (login, escolher arquivos e pasta) |
+| `desktop/lib.cjs` | Lógica testável sem Electron (login PKCE, varredura de pasta, servidor) |
+
+**Rodar no PC** (Node 22; no Windows, PowerShell):
+
+    npm install
+    npm run desktop:install
+    npm run desktop:dev
+
+**Gerar o instalador** (`desktop/dist/EXODUS-Setup-1.0.0.exe`):
+
+    npm run desktop:build
+
+Variáveis opcionais antes do build: `YOUTUBE_API_KEY` (busca em Vídeo).
+
+**Login do Google no PC.** O Google bloqueia login dentro de janelas embutidas, então o app abre o navegador do sistema (fluxo PKCE com retorno em `127.0.0.1`). Falta uma credencial própria:
+
+1. Google Cloud Console, mesmo projeto do Firebase: **Credenciais > Criar credenciais > ID do cliente OAuth > Aplicativo para computador**.
+2. Para rodar localmente, defina `EXODUS_GOOGLE_CLIENT_ID` e `EXODUS_GOOGLE_CLIENT_SECRET`.
+3. No GitHub, crie os secrets `GOOGLE_DESKTOP_CLIENT_ID` e `GOOGLE_DESKTOP_CLIENT_SECRET`. Eles vão dentro do instalador (o segredo de app de computador não é confidencial para o Google).
+
+**Build no GitHub:** o workflow **Build Windows** (`build-desktop.yml`) roda a cada push em `main` ou `etapa-*` e gera o artefato `exodus-windows-setup`. Uma tag `v*` (ex.: `v1.0.0`) também cria uma release com o instalador. O workflow do APK não foi alterado.
+
+**Comportamento no PC**
+- Áudio (Audius, arquivos locais) segue tocando com a janela minimizada. Vídeo do YouTube pausa, como no Android (política do YouTube).
+- Arquivos locais: MP3, WAV, FLAC, OGG, OPUS, M4A e AAC, por arquivos ou pasta (até 1000 faixas). Os caminhos são guardados; se o arquivo for movido, a faixa mostra erro.
+- Teclas de mídia e controles do Windows usam a `MediaSession` da página.
+- O instalador não é assinado: o Windows SmartScreen avisa ao abrir ("Mais informações > Executar assim mesmo").
+
 ## Banco de dados
 
 Coleção `users`, um documento por pessoa (`users/{uid}`):

@@ -4,3 +4,6 @@ www/bundle.js
 www/bundle.js.map
 google-services.json
 *.keystore
+desktop/node_modules/
+desktop/dist/
+desktop/oauth.json
