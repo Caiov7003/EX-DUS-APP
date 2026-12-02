@@ -77,6 +77,9 @@ export function describeSignInError(error) {
       : '';
     return `O Firebase recusou o login do PC.${hint} (${server || 'sem detalhe'}; cliente ${aud})`;
   }
+  if (/invalid_client/.test(text)) {
+    return 'O Google recusou o ID ou o segredo do cliente OAuth do PC. Confira se os dois secrets são do mesmo cliente (tipo "Aplicativo para computador") e gere o instalador de novo.';
+  }
   if (/desktop-not-configured/.test(text)) {
     return 'Login do PC não configurado: faltam o ID e o segredo do cliente OAuth (veja o README).';
   }
