@@ -2,15 +2,10 @@ import { $ } from './screens.js';
 import { currentTrackId, playFrom, setSuggestedTracks } from './player.js';
 import { addButton } from './library.js';
 import { markPlaying, trackRow } from './rows.js';
-import { read, write } from '../services/storage.js';
 
 const INITIAL_STATUS = 'Busque uma música para começar.';
 
-const TITLES = { youtube: 'Resultados do YouTube', audio: 'Áudio', demo: 'Demonstração' };
-const STORED = 'fonte';
-
-let searches;   // { audio, video }
-let chosen = 'audio';
+let search;
 let request = 0; // descarta respostas de buscas antigas
 
 function render(tracks) {
@@ -28,15 +23,6 @@ function showCredits(sources = []) {
   $('audius-legal').hidden = !sources.length;
 }
 
-function chooseSource(name) {
-  chosen = name;
-  for (const chip of document.querySelectorAll('[data-source]')) {
-    const active = chip.dataset.source === name;
-    chip.classList.toggle('selected', active);
-    chip.setAttribute('aria-pressed', String(active));
-  }
-}
-
 async function handleSubmit(event) {
   event?.preventDefault();
   const term = $('search').value.trim();
@@ -50,10 +36,10 @@ async function handleSubmit(event) {
   render([]);
   showCredits();
 
-  const { source, sources, tracks, notice } = await searches[chosen](term);
+  const { sources, tracks, notice } = await search(term);
   if (mine !== request) return;
 
-  $('results-title').textContent = TITLES[source];
+  $('results-title').textContent = 'Resultados';
   showCredits(sources);
   const count = tracks.length === 1 ? '1 resultado' : `${tracks.length} resultados`;
   $('status').textContent = notice
@@ -72,17 +58,8 @@ export function clearSearch() {
   $('status').textContent = INITIAL_STATUS;
 }
 
-export function initSearch(sources) {
-  searches = sources;
-  chooseSource(read(STORED) === 'video' ? 'video' : 'audio');
-  for (const chip of document.querySelectorAll('[data-source]')) {
-    chip.addEventListener('click', () => {
-      chooseSource(chip.dataset.source);
-      write(STORED, chosen);
-      // Já havia uma busca: repete na nova fonte.
-      if ($('search').value.trim()) handleSubmit();
-    });
-  }
+export function initSearch(searchFn) {
+  search = searchFn;
   $('search-form').addEventListener('submit', handleSubmit);
   // O "x" do campo de busca (ou apagar tudo) volta ao início.
   $('search').addEventListener('input', () => { if (!$('search').value) clearSearch(); });

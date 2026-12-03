@@ -29,8 +29,6 @@ jobs:
 
       - name: Testar e empacotar o JavaScript
         shell: bash
-        env:
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: |
           npm test
           npm run bundle

@@ -1,12 +1,12 @@
 // Aba "Minhas Músicas": biblioteca do aparelho (app) e arquivos escolhidos.
 import { $, toast } from './screens.js';
-import { markPlaying, trackRow } from './rows.js';
+import { element, itemRow, markPlaying, trackRow } from './rows.js';
 import { addButton } from './library.js';
 import { currentTrackId, playFrom } from './player.js';
 import { localMusic } from '../services/local-music.js';
 import { read, write } from '../services/storage.js';
 import { cleanLocal } from '../domain/library.js';
-import { mergeTracks, toLocalTrack } from '../domain/local.js';
+import { groupTracks, mergeTracks, toLocalTrack } from '../domain/local.js';
 
 // O Android limita quantos arquivos um app guarda permissão para reabrir.
 const MAX_PICKED = localMusic?.pickAudioFolder ? 1000 : 100;
@@ -16,17 +16,48 @@ let device = []; // biblioteca do Android
 let picked = []; // escolhidos pela pessoa
 let blobs = [];  // endereços temporários criados no navegador
 let session = 0; // descarta respostas depois de trocar de conta
+let mode = 'songs'; // 'songs' | 'artists' | 'albums'
+let group = null;   // nome do artista ou álbum aberto
 
 const allTracks = () => mergeTracks(picked, device);
 const key = () => `${uid}.locais`;
 
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+function groupRow({ name, tracks }) {
+  const visual = element('span', 'cover initial', [...name][0].toUpperCase());
+  return itemRow({
+    visual, title: name, subtitle: plural(tracks.length, 'música', 'músicas'),
+    onClick: () => { group = name; render(); window.scrollTo(0, 0); }
+  });
+}
+
 function render(message) {
-  const tracks = allTracks();
-  $('local-list').replaceChildren(...tracks.map((track, index) =>
-    trackRow(track, { onPlay: () => playFrom(tracks, index), action: addButton(track) })));
-  $('btn-play-local').hidden = !tracks.length;
-  const count = tracks.length === 1 ? '1 música' : `${tracks.length} músicas`;
-  $('local-status').textContent = message ?? (tracks.length ? count : (localMusic?.listDeviceMusic
+  const everything = allTracks();
+  const groups = mode === 'songs' ? [] : groupTracks(everything, mode);
+  const open = groups.find(item => item.name === group);
+  if (group && !open) group = null; // o grupo deixou de existir
+  const visible = open ? open.tracks : everything;
+
+  for (const button of document.querySelectorAll('[data-local-mode]')) {
+    const active = button.dataset.localMode === mode;
+    button.classList.toggle('selected', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+  $('local-back').hidden = !open;
+  $('local-group-title').textContent = open?.name ?? '';
+
+  const listing = mode !== 'songs' && !open;
+  $('local-list').replaceChildren(...(listing
+    ? groups.map(groupRow)
+    : visible.map((track, index) =>
+      trackRow(track, { onPlay: () => playFrom(visible, index), action: addButton(track) }))));
+  $('btn-play-local').hidden = listing || !visible.length;
+  $('btn-play-local').onclick = () => playFrom(visible, 0);
+
+  const summary = listing ? plural(groups.length, mode === 'albums' ? 'álbum' : 'artista', mode === 'albums' ? 'álbuns' : 'artistas')
+    : plural(visible.length, 'música', 'músicas');
+  $('local-status').textContent = message ?? (everything.length ? summary : (localMusic?.listDeviceMusic
     ? 'Toque em "Buscar no aparelho" para listar suas músicas.'
     : localMusic ? 'Escolha arquivos ou uma pasta com suas músicas (MP3, WAV, FLAC, OGG…).'
     : 'Escolha arquivos de áudio. No navegador eles valem até fechar a página.'));
@@ -101,7 +132,10 @@ export function initLocal() {
   $('btn-pick').addEventListener('click', () =>
     (localMusic ? pickNative('pickAudioFiles') : $('local-input').click()));
   $('local-input').addEventListener('change', handleFiles);
-  $('btn-play-local').addEventListener('click', () => playFrom(allTracks(), 0));
+  for (const button of document.querySelectorAll('[data-local-mode]')) {
+    button.addEventListener('click', () => { mode = button.dataset.localMode; group = null; render(); });
+  }
+  $('btn-local-back').addEventListener('click', () => { group = null; render(); });
   document.querySelector('.tab[data-view="local"]').addEventListener('click', () => {
     if (localMusic?.listDeviceMusic) scan({ prompt: false });
     markPlaying(currentTrackId());

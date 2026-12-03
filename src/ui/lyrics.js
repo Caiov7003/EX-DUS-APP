@@ -2,8 +2,9 @@
 import { $, toast } from './screens.js';
 import { element, itemRow } from './rows.js';
 import {
-  currentTrack, onPlayer, pauseVideo, playbackPosition, seekTo
+  currentTrack, onPlayer, playbackPosition, seekTo
 } from './player.js';
+import { UNKNOWN_ARTIST } from '../domain/local.js';
 import { createLyricsApi } from '../services/lyrics.js';
 import { read, write } from '../services/storage.js';
 import {
@@ -95,12 +96,12 @@ async function load() {
   if (!track) return status('Toque uma música para ver a letra.');
   const saved = read(storageKey(track.id));
   if (saved?.plain || saved?.synced) return use(saved, { persist: false });
-  if (track.kind === 'audio') {
+  if (track.id.startsWith('demo-')) {
     return status('Faixa instrumental de demonstração. Você pode colar um texto em "Editar".');
   }
 
   status('Procurando a letra…');
-  const wanted = guessSong(track.title, track.channel);
+  const wanted = guessSong(track.title, artistOf(track));
   try {
     const results = await api.searchSong(wanted);
     if (mine !== request) return;
@@ -140,9 +141,12 @@ async function searchByText(event) {
   }
 }
 
+/** Artista para procurar a letra; arquivos sem artista não entram na busca. */
+const artistOf = track => (track.channel === UNKNOWN_ARTIST ? '' : track.channel);
+
 function openSearch() {
   request += 1;
-  const guess = guessSong(track.title, track.channel);
+  const guess = guessSong(track.title, artistOf(track));
   $('lyrics-query').value = `${guess.artist} ${guess.song}`.trim();
   $('lyrics-results').replaceChildren();
   status('');
@@ -151,8 +155,6 @@ function openSearch() {
 
 function openEditor() {
   request += 1;
-  // O painel cobre a tela ao editar, e o YouTube exige o vídeo visível.
-  pauseVideo();
   $('lyrics-text').value = lyrics?.synced || lyrics?.plain || '';
   status('');
   mode('edit');

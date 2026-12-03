@@ -42,7 +42,12 @@ function registerIpc() {
   ipcMain.handle('exodus:google-sign-in', () =>
     lib.googleSignIn({ ...oauthConfig(), openBrowser: url => shell.openExternal(url) }));
 
-  const toTracks = files => files.map(file => ({ url: lib.toFileUrl(file), name: path.basename(file) }));
+  // Sem etiquetas lidas, a pasta do arquivo faz o papel de álbum.
+  const toTracks = files => files.map(file => ({
+    url: lib.toFileUrl(file),
+    name: path.basename(file),
+    album: path.basename(path.dirname(file))
+  }));
 
   ipcMain.handle('exodus:pick-files', async () => {
     const { filePaths } = await dialog.showOpenDialog(window, {

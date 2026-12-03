@@ -50,7 +50,7 @@ function scanFolder(root, { maxFiles = 2000, maxDepth = 6 } = {}) {
   return found;
 }
 
-/** Servidor local dos arquivos do app: o YouTube só aceita player vindo de http(s). */
+/** Servidor local dos arquivos do app (a página precisa de uma origem http estável). */
 function createStaticServer(root) {
   const base = path.resolve(root);
   return http.createServer((request, response) => {

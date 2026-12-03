@@ -93,10 +93,6 @@
       </label>
       <button type="submit" class="btn">Buscar</button>
     </form>
-    <div class="source-chips" role="group" aria-label="Onde buscar">
-      <button type="button" class="chip" data-source="audio">Áudio · tela desligada</button>
-      <button type="button" class="chip" data-source="video">Vídeo · YouTube</button>
-    </div>
     </div>
   </header>
 
@@ -126,8 +122,8 @@
       </section>
 
       <section class="home-extra">
-        <h3 class="section-title">Tocam com a tela desligada</h3>
-        <p class="shelf-status">Faixas instrumentais de teste. Buscas em Áudio e músicas do aparelho também continuam com a tela desligada; vídeos do YouTube pausam.</p>
+        <h3 class="section-title">Faixas de teste</h3>
+        <p class="shelf-status">Instrumentais livres para testar o player.</p>
         <ul id="background-list" class="list shelf-list"></ul>
       </section>
     </section>
@@ -161,6 +157,15 @@
         <button id="btn-pick" type="button" class="btn btn-outline">Escolher arquivos</button>
       </div>
       <input id="local-input" type="file" accept="audio/*" multiple hidden>
+      <div class="segments" role="group" aria-label="Organizar por">
+        <button type="button" class="segment selected" data-local-mode="songs" aria-pressed="true">Músicas</button>
+        <button type="button" class="segment" data-local-mode="artists" aria-pressed="false">Artistas</button>
+        <button type="button" class="segment" data-local-mode="albums" aria-pressed="false">Álbuns</button>
+      </div>
+      <div id="local-back" class="local-back" hidden>
+        <button id="btn-local-back" type="button" class="chip">‹ Voltar</button>
+        <strong id="local-group-title"></strong>
+      </div>
       <p id="local-status" class="shelf-status" role="status"></p>
       <button id="btn-play-local" type="button" class="btn" hidden>▶ Tocar tudo</button>
       <ul id="local-list" class="list"></ul>
@@ -204,10 +209,6 @@
         <button id="btn-collapse" type="button" class="lyrics-toggle">Minimizar ▼</button>
       </div>
 
-      <div id="video-box" class="video-box" hidden>
-        <div id="yt-player"></div>
-      </div>
-
       <div id="now-art" class="now-art" aria-hidden="true">
         <span>♪</span>
         <img id="now-image" alt="" hidden>
@@ -217,8 +218,6 @@
         <strong id="now-title">Nada tocando</strong>
         <span id="now-channel">Busque e toque em uma música</span>
       </div>
-
-      <p id="background-note" class="background-note" role="status" hidden>O YouTube não permite tocar com o app minimizado ou a tela bloqueada. Toque em ▶ para continuar, ou busque em Áudio para ouvir com a tela desligada.</p>
 
       <div class="progress">
         <span id="time-current">0:00</span>

@@ -1,22 +1,14 @@
 import { $, toast } from './screens.js';
 import { formatTime } from '../domain/tracks.js';
 import { audioRun, restorePlayer, snapshotPlayer } from '../domain/queue.js';
-import { getYouTubePlayer } from '../services/youtube-player.js';
 import { read, write } from '../services/storage.js';
-import { keepScreenOn } from '../services/native-playback.js';
 import { createAudioEngine } from '../services/audio-engine.js';
 import { initMediaSession, setMediaPlaying, setMediaTrack } from '../services/media-session.js';
 
-// Estados informados pela API do YouTube.
-const YT_ENDED = 0;
-const YT_PLAYING = 1;
-const YT_PAUSED = 2;
-const YT_CUED = 5;
 const MAX_SKIPS = 3;
 const SAVE_EVERY_MS = 5000;
 
 let audio = null;       // motor de áudio (nativo ou <audio>)
-let youtube = null;     // instância pronta do player do YouTube
 let uid = null;
 let queue = [];
 let index = -1;
@@ -33,7 +25,6 @@ let suggested = [];     // resultados atuais, usados se tocar sem escolher faixa
 let repeat = false;     // repetir a mesma faixa
 let started = false;    // a faixa atual já começou a tocar
 let mini = false;       // painel recolhido
-let pausedByBackground = false;
 const listeners = { track: [], start: [], tick: [] };
 
 /** 'track' (escolhida), 'start' (começou a tocar) e 'tick' (posição mudou). */
@@ -44,18 +35,14 @@ export function onPlayer(event, listener) {
 const emit = (event, value) => listeners[event].forEach(listener => listener(value));
 
 const current = () => queue[index] ?? null;
-const isVideo = () => current()?.kind === 'youtube';
 
 function setPlaying(value) {
   const changed = playing !== value;
   playing = value;
-  // Com um vídeo visível a tela não apaga sozinha.
-  keepScreenOn(value && isVideo());
   setMediaPlaying(value);
   if (value) {
     failed = false;
     skips = 0;
-    $('background-note').hidden = true;
     if (!started && current()) {
       started = true;
       emit('start', current());
@@ -70,8 +57,7 @@ function setPlaying(value) {
 function position() {
   if (!current()) return { time: 0, duration: 0 };
   if (!loaded) return { time: resumeAt, duration: 0 };
-  if (!isVideo()) return audio.position();
-  return { time: youtube?.getCurrentTime?.() ?? 0, duration: youtube?.getDuration?.() ?? 0 };
+  return audio.position();
 }
 
 function showProgress(time, duration) {
@@ -111,11 +97,6 @@ function showTrack() {
   $('now-channel').textContent = track?.channel ?? 'Busque e toque em uma música';
   showArt(track);
   setMediaTrack(track);
-  const video = isVideo();
-  $('video-box').hidden = !video;
-  $('bottom').classList.toggle('is-video', video);
-  // Com o vídeo na tela o cabeçalho passa a rolar junto, liberando espaço.
-  document.body.classList.toggle('video-on', video);
   applyMini();
   emit('track', track);
 }
@@ -131,24 +112,11 @@ function setMini(value) {
   mini = value;
   write('mini', value);
   applyMini();
-  // Recolhido, o vídeo some; o YouTube não permite tocar sem ele na tela.
-  if (value && isVideo() && playing) {
-    youtube?.pauseVideo();
-    toast('Vídeo pausado: o YouTube só toca com o vídeo na tela.');
-  }
-}
-
-/** Antes de um vídeo tocar ele precisa estar visível (sem mudar a preferência). */
-function revealVideo() {
-  if (!mini) return;
-  mini = false;
-  applyMini();
 }
 
 function stopEngines() {
   loaded = false;
   clearInterval(progressTimer);
-  youtube?.stopVideo();
   setPlaying(false);
   showProgress(0, 0);
 }
@@ -156,7 +124,7 @@ function stopEngines() {
 function startTimer() {
   clearInterval(progressTimer);
   progressTimer = setInterval(() => {
-    if (!isVideo()) audio.refresh();
+    audio.refresh();
     updateProgress();
   }, 500);
 }
@@ -177,7 +145,7 @@ function onEnded() {
 }
 
 function onAudioState(state) {
-  if (!loaded || isVideo()) return;
+  if (!loaded) return;
   // O motor avançou sozinho, ou a pessoa usou os controles da notificação.
   if (state.id && state.id !== current().id) {
     const next = queue.findIndex(track => track.id === state.id);
@@ -190,8 +158,8 @@ function onAudioState(state) {
   }
   if (state.error) {
     if (!failed) fail(current().url.startsWith('https:')
-      ? 'Áudio indisponível. Verifique a internet.'
-      : 'Não foi possível abrir este arquivo.');
+      ? 'Esta faixa não pôde ser tocada. Verifique a internet.'
+      : 'Não foi possível abrir este arquivo.', { skip: true });
     return;
   }
   setPlaying(state.playing);
@@ -204,32 +172,6 @@ function onAudioState(state) {
   }
 }
 
-function onYouTubeState(state) {
-  if (!isVideo()) return;
-  if (state === YT_PLAYING) setPlaying(true);
-  else if (state === YT_PAUSED || state === YT_CUED) setPlaying(false);
-  else if (state === YT_ENDED) {
-    if (repeat) {
-      youtube.seekTo(0, true);
-      youtube.playVideo();
-    } else {
-      onEnded();
-    }
-  }
-  // Vídeo que termina de carregar escondido (app fora ou painel recolhido) não toca.
-  if (state === YT_PLAYING && document.hidden) pauseForBackground();
-  else if (state === YT_PLAYING && mini) youtube.pauseVideo();
-}
-
-function onYouTubeError(code) {
-  if (!isVideo()) return;
-  if ([100, 101, 150].includes(code)) {
-    fail('Este vídeo não pode tocar no app.', { skip: true });
-  } else {
-    fail(`O YouTube não conseguiu tocar este vídeo (erro ${code}).`);
-  }
-}
-
 async function playAt(nextIndex, startAt = 0) {
   const track = queue[nextIndex];
   if (!track) return;
@@ -239,61 +181,21 @@ async function playAt(nextIndex, startAt = 0) {
   seeking = false;
   started = false;
   resumeAt = startAt;
-  pausedByBackground = false;
-  $('background-note').hidden = true;
   stopEngines();
-  // Entre faixas de áudio a fila é só substituída, sem derrubar o serviço.
-  if (track.kind !== 'audio') {
-    audio.stop();
-    revealVideo();
-  }
   showTrack();
   save();
   startTimer();
 
-  if (track.kind === 'audio') {
-    const run = audioRun(queue, index);
-    loaded = true;
-    audio.load(run.tracks, run.index, startAt, repeat);
-    return;
-  }
-
-  // Vídeo não toca escondido: se a vez dele chegar em segundo plano, espera.
-  if (document.hidden) {
-    pausedByBackground = true;
-    return;
-  }
-
-  try {
-    const player = await getYouTubePlayer({ onState: onYouTubeState, onError: onYouTubeError });
-    youtube = player;
-    // Outra faixa foi escolhida (ou a pessoa saiu) enquanto carregava.
-    if (mine !== ticket) {
-      if (!isVideo()) player.stopVideo();
-      return;
-    }
-    loaded = true;
-    player.loadVideoById({ videoId: track.videoId, startSeconds: startAt });
-  } catch (error) {
-    console.warn(error);
-    if (mine === ticket) fail('Não foi possível abrir o player do YouTube. Verifique a internet.');
-  }
+  // Entre faixas a fila é só substituída, sem derrubar o serviço.
+  const run = audioRun(queue, index);
+  loaded = true;
+  audio.load(run.tracks, run.index, startAt, repeat);
 }
 
 export function seekTo(time) {
   if (!loaded) resumeAt = time;
-  else if (isVideo()) youtube?.seekTo(time, true);
   else audio.seek(time);
   emit('tick');
-}
-
-export function pauseVideo() {
-  if (isVideo() && playing) youtube?.pauseVideo();
-}
-
-function pauseForBackground() {
-  pausedByBackground = true;
-  youtube?.pauseVideo();
 }
 
 function setRepeat(value) {
@@ -328,14 +230,10 @@ function togglePlay() {
     else toast('Busque uma música primeiro.');
   } else if (failed || !loaded) {
     playAt(index, failed ? 0 : resumeAt);
-  } else if (!isVideo()) {
-    if (playing) audio.pause();
-    else audio.play();
   } else if (playing) {
-    youtube?.pauseVideo();
+    audio.pause();
   } else {
-    revealVideo();
-    youtube?.playVideo();
+    audio.play();
   }
 }
 
@@ -352,7 +250,6 @@ function clearPlayer() {
   index = -1;
   failed = false;
   resumeAt = 0;
-  $('background-note').hidden = true;
   showTrack();
 }
 
@@ -415,7 +312,7 @@ export function initPlayer() {
   $('btn-repeat').addEventListener('click', () => {
     setRepeat(!repeat);
     write('repetir', repeat);
-    if (loaded && !isVideo()) audio.setRepeat(repeat);
+    if (loaded) audio.setRepeat(repeat);
     toast(repeat ? 'Repetindo esta música.' : 'Repetição desligada.');
   });
 
@@ -442,21 +339,10 @@ export function initPlayer() {
     seeking = false;
   });
 
-  // O YouTube não permite tocar com o app minimizado ou a tela bloqueada:
-  // pausamos e avisamos na volta. O áudio comum segue no serviço nativo.
+  // Ao minimizar ou apagar a tela o áudio segue no motor; só guardamos o ponto.
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      if (isVideo() && playing) pauseForBackground();
-      save();
-      return;
-    }
-    if (current() && !isVideo()) audio.refresh();
-    if (pausedByBackground) {
-      pausedByBackground = false;
-      $('background-note').hidden = false;
-      revealVideo();
-      toast('O vídeo foi pausado ao sair do app.');
-    }
+    if (document.hidden) save();
+    else if (current()) audio.refresh();
   });
 
   // O painel muda de altura; a lista precisa continuar rolando até o fim.

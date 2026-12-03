@@ -7,7 +7,7 @@ import { genreQuery } from '../domain/genres.js';
 import { DEMO_TRACKS } from '../domain/tracks.js';
 import { read, write } from '../services/storage.js';
 
-// Cada busca gasta a cota diária: sugestões ficam guardadas por 24 horas.
+// Sugestões ficam guardadas por 24 horas para não repetir buscas a cada abertura.
 const CACHE_MS = 24 * 60 * 60 * 1000;
 const PER_GENRE = 8;
 
@@ -18,10 +18,10 @@ let shown = '';
 async function loadGenre(genre) {
   const key = `sugestoes.${genre}`;
   const cached = read(key);
-  if (cached && Date.now() - cached.em < CACHE_MS) return { source: 'youtube', tracks: cached.tracks };
+  if (cached && Date.now() - cached.em < CACHE_MS) return { source: 'audio', tracks: cached.tracks };
   const result = await search(genreQuery(genre));
   const tracks = result.tracks.slice(0, PER_GENRE);
-  if (result.source === 'youtube') write(key, { em: Date.now(), tracks });
+  if (tracks.length) write(key, { em: Date.now(), tracks });
   return { ...result, tracks };
 }
 
@@ -36,7 +36,6 @@ function shelf(title, tracks) {
 
 export function initHome(searchFn) {
   search = searchFn;
-  // Áudio comum (não é vídeo): continua tocando com o app minimizado.
   const tracks = [...DEMO_TRACKS];
   $('background-list').replaceChildren(...tracks.map((track, index) =>
     trackRow(track, { onPlay: () => playFrom(tracks, index), action: addButton(track) })));
@@ -55,14 +54,13 @@ export async function showSuggestions(genres) {
   const results = await Promise.all(genres.map(loadGenre));
   if (mine !== request) return;
 
-  const demo = results.find(r => r.source !== 'youtube');
   const shelves = genres.flatMap((genre, i) =>
-    (results[i].source === 'youtube' && results[i].tracks.length ? [shelf(genre, results[i].tracks)] : []));
-  if (demo) shelves.push(shelf('Demonstração', demo.tracks));
+    (results[i].tracks.length ? [shelf(genre, results[i].tracks)] : []));
   box.replaceChildren(...shelves);
-  $('suggestions-status').textContent = demo?.notice ?? (shelves.length ? '' : 'Sem sugestões agora.');
-  // Só considera pronto se tudo veio do YouTube; senão tenta de novo na próxima vez.
-  shown = demo ? '' : signature;
+  const empty = results.some(r => !r.tracks.length);
+  $('suggestions-status').textContent = shelves.length ? '' : (results.find(r => r.notice)?.notice ?? 'Sem sugestões agora.');
+  // Se alguma busca veio vazia, tenta de novo na próxima vez.
+  shown = empty ? '' : signature;
   setSuggestedTracks(results.flatMap(r => r.tracks));
   markPlaying(currentTrackId());
 }

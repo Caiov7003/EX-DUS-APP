@@ -23,7 +23,7 @@ export function activeLine(lines, time) {
 
 const NOISE = /official|oficial|v[ií]deo|video|clipe|lyric|letra|[áa]udio|audio|visualizer|\bhd\b|\b4k\b|ao vivo|\blive\b|remaster|legendado|tradu/i;
 
-/** Tenta extrair artista e música de um título do YouTube. */
+/** Tenta extrair artista e música de um título ("Artista - Música"). */
 export function guessSong(title, channel) {
   const clean = String(title ?? '')
     .replace(/[([{][^)\]}]*[)\]}]/g, part => (NOISE.test(part) ? ' ' : part))

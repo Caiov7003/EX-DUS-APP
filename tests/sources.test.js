@@ -28,7 +28,7 @@ test('busca do Audius não lança erro quando a rede falha', async () => {
 test('arquivos locais: nome, artista desconhecido e sem repetição', () => {
   assert.equal(titleFromFile('minha_musica.mp3'), 'minha musica');
   const a = toLocalTrack({ url: 'content://m/1', title: 'A', artist: '<unknown>' });
-  assert.equal(a.channel, 'Neste aparelho');
+  assert.equal(a.channel, 'Artista desconhecido');
   assert.equal(mergeTracks([a], [a]).length, 1);
 });
 
@@ -99,4 +99,28 @@ test('Áudio unificado: intercala fontes e o Audius segue se o Archive falhar', 
   assert.deepEqual([reserve.tracks.length, reserve.sources, reserve.notice], [1, ['audius'], null]);
   const none = await createAudioSearch([down('archive'), down('audius')])('t');
   assert.deepEqual([none.tracks.length, none.notice], [0, 'archive fora']);
+});
+
+import { groupTracks } from '../src/domain/local.js';
+
+test('arquivos sem etiqueta: "Artista - Música" e pasta como álbum', () => {
+  const a = toLocalTrack({ url: 'exodus-file://local/a', name: 'Legião Urbana - Tempo Perdido.mp3', album: 'Dois' });
+  assert.deepEqual([a.title, a.channel, a.album], ['Tempo Perdido', 'Legião Urbana', 'Dois']);
+  const b = toLocalTrack({ url: 'content://m/2', title: 'Faixa', artist: '<unknown>', album: '<unknown>' });
+  assert.deepEqual([b.channel, b.album], ['Artista desconhecido', undefined]);
+});
+
+test('agrupa por artista e por álbum em ordem alfabética', () => {
+  const list = [
+    toLocalTrack({ url: 'u1', title: 'x', artist: 'Zeca', album: 'B' }),
+    toLocalTrack({ url: 'u2', title: 'y', artist: 'Ana', album: 'B' }),
+    toLocalTrack({ url: 'u3', title: 'z', artist: 'Zeca' })
+  ];
+  assert.deepEqual(groupTracks(list, 'artists').map(g => [g.name, g.tracks.length]), [['Ana', 1], ['Zeca', 2]]);
+  assert.deepEqual(groupTracks(list, 'albums').map(g => [g.name, g.tracks.length]), [['B', 2], ['Sem álbum', 1]]);
+});
+
+test('o álbum é mantido ao guardar a faixa', () => {
+  const saved = addToPlaylist([{ id: 'p', name: 'P', tracks: [] }], 'p', toLocalTrack({ url: 'content://m/1', title: 'A', album: 'Disco' }));
+  assert.equal(saved[0].tracks[0].album, 'Disco');
 });

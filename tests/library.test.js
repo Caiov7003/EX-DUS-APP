@@ -4,15 +4,15 @@ import * as lib from '../src/domain/library.js';
 import { activeLine, guessSong, parseLrc, sameSong, syncFits } from '../src/domain/lyrics.js';
 import { cleanGenres } from '../src/domain/genres.js';
 
-const track = n => ({ id: `yt-${n}`, videoId: String(n), title: `T${n}`, channel: 'C', thumbnail: '', kind: 'youtube' });
+const track = n => ({ id: `t-${n}`, title: `T${n}`, channel: 'C', thumbnail: '', kind: 'audio', url: `https://x/${n}.mp3` });
 
 test('histórico sem repetição e limitado', () => {
   let list = [];
   for (let i = 0; i < 25; i += 1) list = lib.addRecent(list, track(i));
   list = lib.addRecent(list, track(20));
   assert.equal(list.length, lib.MAX_RECENT);
-  assert.equal(list[0].id, 'yt-20');
-  assert.equal(list.filter(t => t.id === 'yt-20').length, 1);
+  assert.equal(list[0].id, 't-20');
+  assert.equal(list.filter(t => t.id === 't-20').length, 1);
   assert.deepEqual(lib.cleanRecent([null, { id: 'x' }, { ...track(1), kind: 'audio', url: 'javascript:1' }]), []);
 });
 
@@ -22,7 +22,7 @@ test('playlists: criar, adicionar uma vez e remover', () => {
   all = lib.addToPlaylist(lib.addToPlaylist(all, 'p1', track(1)), 'p1', track(1));
   assert.equal(all[0].name, 'Louvor');
   assert.equal(all[0].tracks.length, 1);
-  assert.equal(lib.removeFromPlaylist(all, 'p1', 'yt-1')[0].tracks.length, 0);
+  assert.equal(lib.removeFromPlaylist(all, 'p1', 't-1')[0].tracks.length, 0);
 });
 
 test('letra: LRC, verso ativo, título e duração', () => {
