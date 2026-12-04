@@ -61,6 +61,13 @@ function position() {
 }
 
 function showProgress(time, duration) {
+  if (current()?.live) {
+    $('seek').value = 0;
+    $('seek').style.setProperty('--progress', '0%');
+    $('time-current').textContent = 'AO VIVO';
+    $('time-total').textContent = '';
+    return;
+  }
   const ratio = duration > 0 ? Math.min(time / duration, 1) : 0;
   $('seek').value = Math.round(ratio * 1000);
   $('seek').style.setProperty('--progress', `${ratio * 100}%`);
@@ -96,6 +103,8 @@ function showTrack() {
   $('now-title').textContent = track?.title ?? 'Nada tocando';
   $('now-channel').textContent = track?.channel ?? 'Busque e toque em uma música';
   showArt(track);
+  $('seek').disabled = Boolean(track?.live);
+  $('bottom').classList.toggle('live', Boolean(track?.live));
   setMediaTrack(track);
   applyMini();
   emit('track', track);
@@ -157,9 +166,12 @@ function onAudioState(state) {
     save();
   }
   if (state.error) {
-    if (!failed) fail(current().url.startsWith('https:')
-      ? 'Esta faixa não pôde ser tocada. Verifique a internet.'
-      : 'Não foi possível abrir este arquivo.', { skip: true });
+    if (!failed) {
+      const track = current();
+      fail(track.live ? 'Esta rádio não respondeu. Tente outra.'
+        : /^https?:/.test(track.url) ? 'Esta faixa não pôde ser tocada. Verifique a internet.'
+          : 'Não foi possível abrir este arquivo.', { skip: !track.live });
+    }
     return;
   }
   setPlaying(state.playing);
@@ -175,6 +187,7 @@ function onAudioState(state) {
 async function playAt(nextIndex, startAt = 0) {
   const track = queue[nextIndex];
   if (!track) return;
+  if (track.live) startAt = 0; // ao vivo não tem posição para retomar
   const mine = ++ticket;
   index = nextIndex;
   failed = false;
@@ -193,6 +206,7 @@ async function playAt(nextIndex, startAt = 0) {
 }
 
 export function seekTo(time) {
+  if (current()?.live) return;
   if (!loaded) resumeAt = time;
   else audio.seek(time);
   emit('tick');
@@ -327,6 +341,7 @@ export function initPlayer() {
 
   $('seek').addEventListener('input', () => {
     seeking = true;
+    if (current()?.live) return;
     const ratio = $('seek').value / 1000;
     const { duration } = position();
     $('seek').style.setProperty('--progress', `${ratio * 100}%`);

@@ -62,6 +62,53 @@ export function fromAudiusItems(items, streamUrl) {
     }));
 }
 
+const toHttps = url => String(url ?? '').replace(/^http:\/\//i, 'https://');
+
+/** Faixas do Jamendo (/v3.0/tracks); sem stream não entram. */
+export function fromJamendoItems(items) {
+  return (Array.isArray(items) ? items : [])
+    .filter(item => item?.id && item.name && /^https?:\/\//.test(item.audio ?? ''))
+    .map(item => ({
+      id: `jm-${item.id}`,
+      title: String(item.name),
+      channel: String(item.artist_name || 'Artista do Jamendo'),
+      thumbnail: toHttps(item.image),
+      ...(item.album_name ? { album: String(item.album_name) } : {}),
+      kind: 'audio',
+      url: toHttps(item.audio)
+    }));
+}
+
+/** Faixas do HearThis; resultados sem stream_url (usuários, listas) são ignorados. */
+export function fromHearThisItems(items) {
+  return (Array.isArray(items) ? items : [])
+    .filter(item => item?.id && item.title && /^https?:\/\//.test(item.stream_url ?? ''))
+    .map(item => ({
+      id: `ht-${item.id}`,
+      title: String(item.title),
+      channel: String(item.user?.username || 'Artista do HearThis'),
+      thumbnail: toHttps(item.artwork_url || item.thumb),
+      kind: 'audio',
+      url: toHttps(item.stream_url)
+    }));
+}
+
+/** Uploads do ccMixter: usa o primeiro arquivo MP3 de cada um (os demais são stems/zip). */
+export function fromCcMixterItems(items) {
+  return (Array.isArray(items) ? items : []).flatMap(item => {
+    const file = (item?.files ?? []).find(f => /\.mp3(\?|$)/i.test(f?.download_url ?? ''));
+    if (!item?.upload_id || !item.upload_name || !file) return [];
+    return [{
+      id: `cc-${item.upload_id}`,
+      title: String(item.upload_name),
+      channel: String(item.user_real_name || item.user_name || 'Artista do ccMixter'),
+      thumbnail: '',
+      kind: 'audio',
+      url: toHttps(file.download_url)
+    }];
+  });
+}
+
 export function formatTime(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
   const total = Math.floor(seconds);

@@ -6,6 +6,8 @@ import {
 import { fetchProfile, saveGenres, saveNickname } from './services/users.js';
 import { createAudiusSearch } from './services/audius.js';
 import { createArchiveSearch } from './services/archive.js';
+import { createCcMixterSearch, createHearThisSearch, createJamendoSearch } from './services/open-sources.js';
+import { initRadio } from './ui/radio.js';
 import { createAudioSearch } from './services/audio-search.js';
 import { initLocal, setLocalUser } from './ui/local.js';
 import { read, write } from './services/storage.js';
@@ -166,13 +168,17 @@ async function handleLogout() {
 }
 
 function start() {
-  const search = createAudioSearch([createArchiveSearch(), createAudiusSearch()]);
+  const search = createAudioSearch([
+    createArchiveSearch(), createAudiusSearch(), createJamendoSearch(),
+    createHearThisSearch(), createCcMixterSearch()
+  ]);
   initPlayer();
   initSearch(search);
   initHome(search);
   initLibrary({ onHome: clearSearch });
   initLyrics();
   initLocal();
+  initRadio();
   initGenres({ onSave: handleGenres, onSkip: skipGenres });
   onPlayer('track', track => markPlaying(track?.id));
   $('btn-genres').addEventListener('click', chooseGenres);

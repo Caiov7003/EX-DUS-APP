@@ -28,6 +28,8 @@ jobs:
         run: npm install
 
       - name: Testar e empacotar o JavaScript
+        env:
+          JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
         run: |
           npm test
           npm run bundle

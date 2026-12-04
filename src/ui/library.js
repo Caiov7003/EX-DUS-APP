@@ -106,6 +106,7 @@ export function showView(name) {
   $('view-home').hidden = name !== 'home';
   $('view-playlists').hidden = name !== 'playlists';
   $('view-local').hidden = name !== 'local';
+  $('view-radio').hidden = name !== 'radio';
   $('search-area').hidden = name !== 'home';
   for (const tab of document.querySelectorAll('.tab')) {
     tab.classList.toggle('active', tab.dataset.view === name);

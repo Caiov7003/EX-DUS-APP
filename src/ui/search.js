@@ -19,7 +19,7 @@ function render(tracks) {
 
 /** Créditos obrigatórios das fontes que realmente entregaram faixas. */
 function showCredits(sources = []) {
-  for (const name of ['audius', 'archive']) $(`credit-${name}`).hidden = !sources.includes(name);
+  for (const name of ['audius', 'archive', 'jamendo', 'hearthis', 'ccmixter']) $(`credit-${name}`).hidden = !sources.includes(name);
   $('audius-legal').hidden = !sources.length;
 }
 

@@ -819,3 +819,20 @@ html { scroll-padding-bottom: var(--bottom-height, 220px); }
 .local-back { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .local-back strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .cover.initial { display: grid; place-items: center; font-weight: 700; color: var(--accent-light); }
+
+/* ---------- Rádios ---------- */
+.radio-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.radio-filters select, .radio-filters input {
+  flex: 1 1 160px; min-width: 0; padding: 10px 12px; border-radius: 10px;
+  background: var(--card); border: 1px solid var(--border); color: var(--text);
+}
+.radio-filters select:focus, .radio-filters input:focus { border-color: var(--accent); outline: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.chip {
+  padding: 8px 14px; border-radius: 999px; background: var(--card);
+  border: 1px solid var(--border); font-size: 0.9rem; cursor: pointer;
+}
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 700; }
+#view-radio .row-form { margin-bottom: 4px; }
+.live #time-current { color: var(--accent); font-weight: 700; letter-spacing: 0.05em; }
+.live #seek { opacity: 0.35; }

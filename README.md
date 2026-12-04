@@ -133,3 +133,11 @@ A **sessão** não é gravada no banco: o Firebase Auth a guarda no próprio apa
     npm install
     npm test
     npm run bundle
+
+## Fontes de música e Rádios
+
+A busca única mistura, em paralelo e intercalando os resultados: **Audius**, **Internet Archive**, **Jamendo**, **HearThis.at** e **ccMixter**. Cada fonte que falha (sem rede, sem chave, sem CORS) é ignorada sem derrubar as outras, e os créditos aparecem só das fontes que entregaram faixas. O Free Music Archive foi encerrado e não é usado.
+
+**Jamendo** precisa de uma chave gratuita (https://developer.jamendo.com). Crie o secret `JAMENDO_CLIENT_ID` no GitHub (Settings → Secrets → Actions); os dois builds o injetam em `scripts/bundle.js`. Sem o secret o Jamendo fica desligado, sem aviso. A chave fica visível no app (é pública por natureza no Jamendo).
+
+**Rádios** (aba própria) usam o [Radio Browser](https://www.radio-browser.info), aberto e sem chave: país pelo idioma do aparelho, botão "Usar minha localização" (pede permissão; converte coordenadas em país/estado/cidade pelo serviço gratuito BigDataCloud, para destacar "Rádios locais"), filtro manual de país/estado/gênero e busca por nome. Rádios tocam ao vivo no mesmo player (logo da estação como capa, "AO VIVO", sem barra de progresso) e continuam em segundo plano. O Android aceita streams `http` (`usesCleartextTraffic`) e declara as permissões de localização; streams HLS (.m3u8) são filtrados.

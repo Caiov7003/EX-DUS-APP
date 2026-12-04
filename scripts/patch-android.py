@@ -16,6 +16,8 @@ PERMISSIONS = [
     'WAKE_LOCK',
     'READ_MEDIA_AUDIO',  # Android 13+
     'READ_EXTERNAL_STORAGE',  # até o Android 12
+    'ACCESS_COARSE_LOCATION',  # rádios perto de você (só se a pessoa tocar em usar localização)
+    'ACCESS_FINE_LOCATION',  # o WebView pede as duas; o Android 12+ deixa escolher "aproximada"
 ]
 # Limite de versão de permissões que o Android novo substituiu.
 MAX_SDK = {'READ_EXTERNAL_STORAGE': 32}
@@ -46,6 +48,9 @@ if '.PlaybackService' not in text:
         for name in PERMISSIONS if f'android.permission.{name}"' not in text
     )
     text = text.replace('</application>', SERVICE + '    </application>')
+    # Muitas rádios só transmitem em http; o player nativo precisa aceitar.
+    if 'usesCleartextTraffic' not in text:
+        text = text.replace('<application', '<application android:usesCleartextTraffic="true"', 1)
     text = text.replace('</manifest>', lines + '</manifest>')
     manifest.write_text(text, encoding='utf-8')
 

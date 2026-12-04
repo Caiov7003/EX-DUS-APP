@@ -28,6 +28,8 @@ jobs:
           npm --prefix desktop install
 
       - name: Testar e empacotar o JavaScript
+        env:
+          JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
         shell: bash
         run: |
           npm test
