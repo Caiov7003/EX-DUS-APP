@@ -6,7 +6,7 @@ export const AUDIUS_API = 'https://api.audius.co/v1';
 const APP_NAME = 'EXODUS';
 const TIMEOUT_MS = 10000;
 
-/** Mesmo contrato da busca do YouTube: nunca lança, "notice" explica falhas. */
+/** Nunca lança, "notice" explica falhas. */
 export function createAudiusSearch({ fetchFn = (...args) => fetch(...args) } = {}) {
   const cache = new Map();
   const failure = notice => ({ source: 'audius', tracks: [], notice });

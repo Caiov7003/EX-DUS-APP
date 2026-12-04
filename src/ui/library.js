@@ -102,10 +102,24 @@ export function openPicker(track) {
   $('modal').hidden = false;
 }
 
+export const listPlaylists = () => playlists;
+
+/** Salva uma cópia (ex.: playlist recebida de um amigo) nas playlists da pessoa. */
+export function importPlaylist(name, tracks) {
+  let next = createPlaylist(playlists, name, newId());
+  const created = next[next.length - 1];
+  if (!created) return false;
+  for (const track of tracks) next = addToPlaylist(next, created.id, track);
+  setPlaylists(next);
+  return true;
+}
+
 export function showView(name) {
   $('view-home').hidden = name !== 'home';
   $('view-playlists').hidden = name !== 'playlists';
   $('view-local').hidden = name !== 'local';
+  $('view-radio').hidden = name !== 'radio';
+  $('view-friends').hidden = name !== 'friends';
   $('search-area').hidden = name !== 'home';
   for (const tab of document.querySelectorAll('.tab')) {
     tab.classList.toggle('active', tab.dataset.view === name);

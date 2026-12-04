@@ -30,9 +30,11 @@ function oauthConfig() {
   } catch {
     // sem arquivo: usa as variáveis de ambiente (modo de desenvolvimento)
   }
+  // Espaço ou quebra de linha colados junto do segredo fazem o Google recusar.
+  const clean = value => (typeof value === 'string' ? value.trim() : value);
   return {
-    clientId: process.env.EXODUS_GOOGLE_CLIENT_ID || file.clientId,
-    clientSecret: process.env.EXODUS_GOOGLE_CLIENT_SECRET || file.clientSecret
+    clientId: clean(process.env.EXODUS_GOOGLE_CLIENT_ID || file.clientId),
+    clientSecret: clean(process.env.EXODUS_GOOGLE_CLIENT_SECRET || file.clientSecret)
   };
 }
 
@@ -40,7 +42,12 @@ function registerIpc() {
   ipcMain.handle('exodus:google-sign-in', () =>
     lib.googleSignIn({ ...oauthConfig(), openBrowser: url => shell.openExternal(url) }));
 
-  const toTracks = files => files.map(file => ({ url: lib.toFileUrl(file), name: path.basename(file) }));
+  // Sem etiquetas lidas, a pasta do arquivo faz o papel de álbum.
+  const toTracks = files => files.map(file => ({
+    url: lib.toFileUrl(file),
+    name: path.basename(file),
+    album: path.basename(path.dirname(file))
+  }));
 
   ipcMain.handle('exodus:pick-files', async () => {
     const { filePaths } = await dialog.showOpenDialog(window, {

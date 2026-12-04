@@ -66,7 +66,8 @@ public class LocalMusicPlugin extends Plugin {
         String[] columns = {
                 MediaStore.Audio.Media._ID,
                 MediaStore.Audio.Media.TITLE,
-                MediaStore.Audio.Media.ARTIST
+                MediaStore.Audio.Media.ARTIST,
+                MediaStore.Audio.Media.ALBUM
         };
         JSArray tracks = new JSArray();
         try (Cursor cursor = getContext().getContentResolver().query(collection, columns,
@@ -77,6 +78,7 @@ public class LocalMusicPlugin extends Plugin {
                 track.put("url", ContentUris.withAppendedId(collection, cursor.getLong(0)).toString());
                 track.put("title", cursor.getString(1));
                 track.put("artist", cursor.getString(2));
+                track.put("album", cursor.getString(3));
                 tracks.put(track);
             }
         } catch (RuntimeException error) {

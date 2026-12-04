@@ -93,10 +93,6 @@
       </label>
       <button type="submit" class="btn">Buscar</button>
     </form>
-    <div class="source-chips" role="group" aria-label="Onde buscar">
-      <button type="button" class="chip" data-source="audio">Áudio · tela desligada</button>
-      <button type="button" class="chip" data-source="video">Vídeo · YouTube</button>
-    </div>
     </div>
   </header>
 
@@ -109,8 +105,13 @@
       <h3 id="results-title" class="section-title">Resultados</h3>
       <p id="status" class="empty" role="status">Busque uma música para começar.</p>
       <ul id="result-list" class="list card-grid"></ul>
-      <p id="audius-legal" class="legal" hidden>Músicas fornecidas pelo <a href="https://audius.co" target="_blank" rel="noopener">Audius</a> ·
-        <a href="https://audius.co/documents/ApiTerms.pdf" target="_blank" rel="noopener">Termos da API e privacidade</a></p>
+      <p id="audius-legal" class="legal" hidden>
+        <span id="credit-archive" hidden>Músicas do <a href="https://archive.org" target="_blank" rel="noopener">Internet Archive</a>. </span>
+        <span id="credit-jamendo" hidden>Músicas do <a href="https://www.jamendo.com" target="_blank" rel="noopener">Jamendo</a> (licenças Creative Commons). </span>
+        <span id="credit-hearthis" hidden>Músicas do <a href="https://hearthis.at" target="_blank" rel="noopener">HearThis.at</a>. </span>
+        <span id="credit-ccmixter" hidden>Músicas do <a href="https://ccmixter.org" target="_blank" rel="noopener">ccMixter</a> (Creative Commons). </span>
+        <span id="credit-audius" hidden>Músicas do <a href="https://audius.co" target="_blank" rel="noopener">Audius</a> ·
+          <a href="https://audius.co/documents/ApiTerms.pdf" target="_blank" rel="noopener">Termos da API e privacidade</a></span></p>
 
       <section id="recent-section" class="home-extra" hidden>
         <h3 class="section-title">Ouvidas recentemente</h3>
@@ -124,8 +125,8 @@
       </section>
 
       <section class="home-extra">
-        <h3 class="section-title">Tocam com a tela desligada</h3>
-        <p class="shelf-status">Faixas instrumentais de teste. Buscas em Áudio e músicas do aparelho também continuam com a tela desligada; vídeos do YouTube pausam.</p>
+        <h3 class="section-title">Faixas de teste</h3>
+        <p class="shelf-status">Instrumentais livres para testar o player.</p>
         <ul id="background-list" class="list shelf-list"></ul>
       </section>
     </section>
@@ -151,6 +152,66 @@
       </div>
     </section>
 
+    <section id="view-radio" class="view" hidden>
+      <h2>Rádios</h2>
+      <p class="shelf-status">Ao vivo, de graça, com o diretório aberto <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a>.</p>
+      <div class="radio-filters">
+        <select id="radio-country" aria-label="País"></select>
+        <input id="radio-state" type="text" maxlength="40" placeholder="Estado (opcional)" aria-label="Estado">
+        <button id="radio-locate" type="button" class="btn btn-outline">Usar minha localização</button>
+      </div>
+      <form id="radio-form" class="row-form">
+        <input id="radio-name" type="search" maxlength="60" placeholder="Buscar rádio pelo nome" aria-label="Buscar rádio">
+        <button type="submit" class="btn">Buscar</button>
+      </form>
+      <div id="radio-genres" class="chips" role="group" aria-label="Gênero"></div>
+      <p id="radio-status" class="shelf-status" role="status"></p>
+      <section id="radio-local-section" hidden>
+        <h3 id="radio-local-title" class="section-title">Rádios locais</h3>
+        <ul id="radio-local" class="list card-grid"></ul>
+      </section>
+      <h3 id="radio-title" class="section-title">Populares</h3>
+      <ul id="radio-list" class="list card-grid"></ul>
+    </section>
+
+    <section id="view-friends" class="view" hidden>
+      <div id="friends-main">
+        <h2>Amigos</h2>
+        <form id="friend-form" class="row-form">
+          <input id="friend-search" type="search" maxlength="60" placeholder="Buscar por apelido ou e-mail" aria-label="Buscar amigos">
+          <button type="submit" class="btn">Buscar</button>
+        </form>
+        <p id="friend-status" class="shelf-status" role="status"></p>
+        <ul id="friend-results" class="list"></ul>
+        <section id="friend-incoming-section" hidden>
+          <h3 class="section-title">Pedidos recebidos</h3>
+          <ul id="friend-incoming" class="list"></ul>
+        </section>
+        <section id="friend-outgoing-section" hidden>
+          <h3 class="section-title">Pedidos enviados</h3>
+          <ul id="friend-outgoing" class="list"></ul>
+        </section>
+        <h3 class="section-title">Seus amigos</h3>
+        <p id="friend-empty" class="empty">Busque alguém pelo apelido ou e-mail para adicionar.</p>
+        <ul id="friend-list" class="list"></ul>
+        <label class="check"><input id="friend-show-listening" type="checkbox" checked> Mostrar aos amigos o que estou ouvindo</label>
+      </div>
+
+      <div id="chat-view" hidden>
+        <div class="chat-head">
+          <button id="chat-back" type="button" class="btn btn-outline">‹ Voltar</button>
+          <div class="chat-who"><strong id="chat-name"></strong><span id="chat-presence"></span></div>
+          <button id="chat-unfriend" type="button" class="btn btn-outline">Desfazer</button>
+        </div>
+        <ul id="chat-messages" class="chat-messages" aria-live="polite"></ul>
+        <form id="chat-form" class="chat-form">
+          <button id="chat-attach" type="button" class="icon-btn" aria-label="Enviar música ou playlist">♪+</button>
+          <input id="chat-input" type="text" maxlength="500" placeholder="Mensagem" aria-label="Mensagem" autocomplete="off">
+          <button type="submit" class="btn">Enviar</button>
+        </form>
+      </div>
+    </section>
+
     <section id="view-local" class="view" hidden>
       <h2>Minhas músicas</h2>
       <div class="local-actions">
@@ -159,6 +220,15 @@
         <button id="btn-pick" type="button" class="btn btn-outline">Escolher arquivos</button>
       </div>
       <input id="local-input" type="file" accept="audio/*" multiple hidden>
+      <div class="segments" role="group" aria-label="Organizar por">
+        <button type="button" class="segment selected" data-local-mode="songs" aria-pressed="true">Músicas</button>
+        <button type="button" class="segment" data-local-mode="artists" aria-pressed="false">Artistas</button>
+        <button type="button" class="segment" data-local-mode="albums" aria-pressed="false">Álbuns</button>
+      </div>
+      <div id="local-back" class="local-back" hidden>
+        <button id="btn-local-back" type="button" class="chip">‹ Voltar</button>
+        <strong id="local-group-title"></strong>
+      </div>
       <p id="local-status" class="shelf-status" role="status"></p>
       <button id="btn-play-local" type="button" class="btn" hidden>▶ Tocar tudo</button>
       <ul id="local-list" class="list"></ul>
@@ -202,10 +272,6 @@
         <button id="btn-collapse" type="button" class="lyrics-toggle">Minimizar ▼</button>
       </div>
 
-      <div id="video-box" class="video-box" hidden>
-        <div id="yt-player"></div>
-      </div>
-
       <div id="now-art" class="now-art" aria-hidden="true">
         <span>♪</span>
         <img id="now-image" alt="" hidden>
@@ -215,8 +281,6 @@
         <strong id="now-title">Nada tocando</strong>
         <span id="now-channel">Busque e toque em uma música</span>
       </div>
-
-      <p id="background-note" class="background-note" role="status" hidden>O YouTube não permite tocar com o app minimizado ou a tela bloqueada. Toque em ▶ para continuar, ou busque em Áudio para ouvir com a tela desligada.</p>
 
       <div class="progress">
         <span id="time-current">0:00</span>
@@ -260,6 +324,14 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h10V5zm6 2h3v2h-2v5a2.5 2.5 0 1 1-1-2z"/></svg>
         <span>Minhas Músicas</span>
       </button>
+      <button class="tab" data-view="radio">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 7.4 18.8 2l.7 1.9L8.6 7.7H20a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9.4a2 2 0 0 1 1.2-2zM4 9.7V19h16V9.7zm4 1.8a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm7 .5h3v1.6h-3zm0 3h3v1.6h-3z"/></svg>
+        <span>Rádios</span>
+      </button>
+      <button class="tab" data-view="friends">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm8 0a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM9 13c3.3 0 7 1.6 7 4.5V20H2v-2.5C2 14.6 5.7 13 9 13zm8 .2c2.7.2 5 1.5 5 3.8V20h-4v-2.5c0-1.6-.4-3-1-4.3z"/></svg>
+        <span>Amigos</span><b id="friends-badge" class="badge" hidden>0</b>
+      </button>
     </nav>
   </div>
 
@@ -275,6 +347,14 @@
     </div>
   </div>
 
+  </div>
+
+  <div id="share-sheet" class="modal" hidden>
+    <div class="sheet">
+      <h3>Enviar ao amigo</h3>
+      <ul id="share-list" class="list"></ul>
+      <button id="share-close" class="btn btn-outline">Fechar</button>
+    </div>
   </div>
 
   <div id="toast" class="toast" role="status" hidden></div>

@@ -12,9 +12,11 @@ export function toTrack(value) {
     channel: String(value.channel ?? ''),
     thumbnail: String(value.thumbnail ?? '')
   };
-  if (value.kind === 'youtube' && value.videoId) return { ...base, kind: 'youtube', videoId: String(value.videoId) };
+  if (value.album) base.album = String(value.album);
   // content:// (Android) e exodus-file:// (Windows) são arquivos do aparelho. blob: (navegador) morre ao fechar e não é guardado.
-  if (value.kind === 'audio' && /^(https|content|exodus-file):\/\//.test(value.url)) return { ...base, kind: 'audio', url: value.url };
+  if (value.kind === 'audio' && /^(https|content|exodus-file):\/\//.test(value.url)) return { ...base, kind: 'audio', url: value.url, ...(value.live ? { live: true } : {}) };
+  // Rádios ao vivo: muitas só têm stream http (o player nativo permite).
+  if (value.kind === 'audio' && value.live === true && /^http:\/\//.test(value.url)) return { ...base, kind: 'audio', url: value.url, live: true };
   return null;
 }
 

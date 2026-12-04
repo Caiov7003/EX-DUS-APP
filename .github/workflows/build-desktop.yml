@@ -28,9 +28,9 @@ jobs:
           npm --prefix desktop install
 
       - name: Testar e empacotar o JavaScript
-        shell: bash
         env:
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
+        shell: bash
         run: |
           npm test
           npm run bundle
@@ -45,7 +45,8 @@ jobs:
             echo "::warning::Sem GOOGLE_DESKTOP_CLIENT_ID/SECRET: o instalador abre, mas o login do Google não funciona (veja o README)."
             echo '{}' > desktop/oauth.json
           else
-            node -e "require('fs').writeFileSync('desktop/oauth.json', JSON.stringify({clientId: process.env.CLIENT_ID, clientSecret: process.env.CLIENT_SECRET}))"
+            node -e "const t=s=>s.trim(); require('fs').writeFileSync('desktop/oauth.json', JSON.stringify({clientId: t(process.env.CLIENT_ID), clientSecret: t(process.env.CLIENT_SECRET)}))"
+            echo "Cliente OAuth no instalador: $(node -p "require('./desktop/oauth.json').clientId")"
           fi
 
       - name: Gerar o instalador
