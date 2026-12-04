@@ -174,6 +174,44 @@
       <ul id="radio-list" class="list card-grid"></ul>
     </section>
 
+    <section id="view-friends" class="view" hidden>
+      <div id="friends-main">
+        <h2>Amigos</h2>
+        <form id="friend-form" class="row-form">
+          <input id="friend-search" type="search" maxlength="60" placeholder="Buscar por apelido ou e-mail" aria-label="Buscar amigos">
+          <button type="submit" class="btn">Buscar</button>
+        </form>
+        <p id="friend-status" class="shelf-status" role="status"></p>
+        <ul id="friend-results" class="list"></ul>
+        <section id="friend-incoming-section" hidden>
+          <h3 class="section-title">Pedidos recebidos</h3>
+          <ul id="friend-incoming" class="list"></ul>
+        </section>
+        <section id="friend-outgoing-section" hidden>
+          <h3 class="section-title">Pedidos enviados</h3>
+          <ul id="friend-outgoing" class="list"></ul>
+        </section>
+        <h3 class="section-title">Seus amigos</h3>
+        <p id="friend-empty" class="empty">Busque alguém pelo apelido ou e-mail para adicionar.</p>
+        <ul id="friend-list" class="list"></ul>
+        <label class="check"><input id="friend-show-listening" type="checkbox" checked> Mostrar aos amigos o que estou ouvindo</label>
+      </div>
+
+      <div id="chat-view" hidden>
+        <div class="chat-head">
+          <button id="chat-back" type="button" class="btn btn-outline">‹ Voltar</button>
+          <div class="chat-who"><strong id="chat-name"></strong><span id="chat-presence"></span></div>
+          <button id="chat-unfriend" type="button" class="btn btn-outline">Desfazer</button>
+        </div>
+        <ul id="chat-messages" class="chat-messages" aria-live="polite"></ul>
+        <form id="chat-form" class="chat-form">
+          <button id="chat-attach" type="button" class="icon-btn" aria-label="Enviar música ou playlist">♪+</button>
+          <input id="chat-input" type="text" maxlength="500" placeholder="Mensagem" aria-label="Mensagem" autocomplete="off">
+          <button type="submit" class="btn">Enviar</button>
+        </form>
+      </div>
+    </section>
+
     <section id="view-local" class="view" hidden>
       <h2>Minhas músicas</h2>
       <div class="local-actions">
@@ -290,6 +328,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 7.4 18.8 2l.7 1.9L8.6 7.7H20a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9.4a2 2 0 0 1 1.2-2zM4 9.7V19h16V9.7zm4 1.8a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm7 .5h3v1.6h-3zm0 3h3v1.6h-3z"/></svg>
         <span>Rádios</span>
       </button>
+      <button class="tab" data-view="friends">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm8 0a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM9 13c3.3 0 7 1.6 7 4.5V20H2v-2.5C2 14.6 5.7 13 9 13zm8 .2c2.7.2 5 1.5 5 3.8V20h-4v-2.5c0-1.6-.4-3-1-4.3z"/></svg>
+        <span>Amigos</span><b id="friends-badge" class="badge" hidden>0</b>
+      </button>
     </nav>
   </div>
 
@@ -305,6 +347,14 @@
     </div>
   </div>
 
+  </div>
+
+  <div id="share-sheet" class="modal" hidden>
+    <div class="sheet">
+      <h3>Enviar ao amigo</h3>
+      <ul id="share-list" class="list"></ul>
+      <button id="share-close" class="btn btn-outline">Fechar</button>
+    </div>
   </div>
 
   <div id="toast" class="toast" role="status" hidden></div>

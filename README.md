@@ -141,3 +141,11 @@ A busca única mistura, em paralelo e intercalando os resultados: **Audius**, **
 **Jamendo** precisa de uma chave gratuita (https://developer.jamendo.com). Crie o secret `JAMENDO_CLIENT_ID` no GitHub (Settings → Secrets → Actions); os dois builds o injetam em `scripts/bundle.js`. Sem o secret o Jamendo fica desligado, sem aviso. A chave fica visível no app (é pública por natureza no Jamendo).
 
 **Rádios** (aba própria) usam o [Radio Browser](https://www.radio-browser.info), aberto e sem chave: país pelo idioma do aparelho, botão "Usar minha localização" (pede permissão; converte coordenadas em país/estado/cidade pelo serviço gratuito BigDataCloud, para destacar "Rádios locais"), filtro manual de país/estado/gênero e busca por nome. Rádios tocam ao vivo no mesmo player (logo da estação como capa, "AO VIVO", sem barra de progresso) e continuam em segundo plano. O Android aceita streams `http` (`usesCleartextTraffic`) e declara as permissões de localização; streams HLS (.m3u8) são filtrados.
+
+## Amigos e chat
+
+Aba **Amigos**: busca por apelido (começa com) ou e-mail completo, pedidos de amizade (enviar, aceitar, recusar, cancelar), lista com status online / "ouvindo agora" e chat 1 para 1 em tempo real. No chat, o botão **♪+** envia a música tocando (ou rádio) ou uma playlist inteira como card; quem recebe toca na hora ou salva nas próprias playlists. Só músicas da internet podem ser enviadas (arquivos do aparelho não existem para o amigo). Há uma opção para esconder o que você está ouvindo.
+
+Coleções do Firestore: `users/{uid}` (privada, com o e-mail, como antes), **`publicProfiles/{uid}`** (apelido, foto, estilos, `online`, `ouvindoAgora`, `lastSeen`, `emailHash`), `friendships/{uidMenor_uidMaior}` e `chats/{uidMenor_uidMaior}/messages/{id}`. O e-mail nunca é publicado: a busca por e-mail compara um hash SHA-256. Quem não manda sinal por 5 minutos aparece como offline.
+
+**Publicar as regras:** console do Firebase → Firestore Database → aba **Regras** → apague tudo, cole o conteúdo de `firestore.rules` → **Publicar**. Sem isso o app mostra "O Firestore recusou".

@@ -2,14 +2,51 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Cada pessoa só lê e grava o próprio documento. Todo o resto é negado.
+    // ---------- Conta privada ----------
+    // Cada pessoa só lê e grava o próprio documento (inclui o e-mail).
     match /users/{uid} {
       allow get: if isOwner(uid);
       allow create, update: if isOwner(uid) && isValidUser(uid);
     }
 
+    // ---------- Perfil público e presença ----------
+    // Quem está logado lê perfis (apelido, foto, online, ouvindo agora).
+    // Só o dono grava o próprio. O e-mail NÃO é publicado: só um hash dele.
+    match /publicProfiles/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if isOwner(uid) && isValidPublicProfile(uid);
+      allow delete: if false;
+    }
+
+    // ---------- Amizades ----------
+    // Documento id = "uidMenor_uidMaior". Só os dois participantes enxergam.
+    match /friendships/{pairId} {
+      allow read: if request.auth != null && request.auth.uid in resource.data.users;
+      allow create: if request.auth != null && isValidRequest(pairId);
+      // Só quem RECEBEU o pedido pode aceitar (pending -> accepted).
+      allow update: if request.auth != null && isValidAccept();
+      // Recusar, cancelar ou desfazer: qualquer um dos dois.
+      allow delete: if request.auth != null && request.auth.uid in resource.data.users;
+    }
+
+    // ---------- Chat 1 para 1 ----------
+    // Só entre amigos (amizade aceita) e só para os dois participantes.
+    match /chats/{pairId}/messages/{messageId} {
+      allow read: if areFriends(pairId);
+      allow create: if areFriends(pairId) && isValidMessage();
+      allow update: if false;
+      allow delete: if areFriends(pairId) && resource.data.from == request.auth.uid;
+    }
+
+    // ---------- Funções ----------
     function isOwner(uid) {
       return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isValidNickname(nickname) {
+      return nickname is string
+        && nickname.size() >= 3 && nickname.size() <= 20
+        && nickname.matches('^[\\p{L}\\p{N}_.]+$');
     }
 
     function isValidUser(uid) {
@@ -19,15 +56,84 @@ service cloud.firestore {
       return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
         && d.uid == uid
         && d.email == request.auth.token.email
-        && d.nickname is string
-        && d.nickname.size() >= 3 && d.nickname.size() <= 20
-        && d.nickname.matches('^[\\p{L}\\p{N}_.]+$')
+        && isValidNickname(d.nickname)
         && d.avatarUrl is string && d.avatarUrl.size() <= 2048
         && d.generosMusicais is list && d.generosMusicais.size() <= 5
         && d.historicoPesquisas is list && d.historicoPesquisas.size() <= 50
         && d.preferencias is map
         && d.criadoEm is timestamp
         && d.atualizadoEm == request.time;
+    }
+
+    function isValidPublicProfile(uid) {
+      let d = request.resource.data;
+      let fields = ['uid', 'nickname', 'nicknameLower', 'avatarUrl', 'emailHash',
+                    'generosMusicais', 'online', 'ouvindoAgora', 'lastSeen'];
+      return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
+        && d.uid == uid
+        && isValidNickname(d.nickname)
+        && d.nicknameLower is string && d.nicknameLower.size() <= 60
+        && d.avatarUrl is string && d.avatarUrl.size() <= 2048
+        && d.emailHash is string && d.emailHash.size() <= 64
+        && d.generosMusicais is list && d.generosMusicais.size() <= 5
+        && d.online is bool
+        && d.ouvindoAgora is string && d.ouvindoAgora.size() <= 120
+        && d.lastSeen == request.time;
+    }
+
+    function isValidRequest(pairId) {
+      let d = request.resource.data;
+      let fields = ['users', 'from', 'to', 'status', 'criadoEm', 'atualizadoEm'];
+      return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
+        && d.from == request.auth.uid
+        && d.to is string && d.to != d.from
+        && d.users is list && d.users.size() == 2
+        && d.users[0] < d.users[1]
+        && d.users.hasAll([d.from, d.to])
+        && pairId == d.users[0] + '_' + d.users[1]
+        && d.status == 'pending'
+        && d.criadoEm == request.time
+        && d.atualizadoEm == request.time;
+    }
+
+    function isValidAccept() {
+      return request.auth.uid == resource.data.to
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'atualizadoEm'])
+        && request.resource.data.atualizadoEm == request.time;
+    }
+
+    function areFriends(pairId) {
+      let path = /databases/$(database)/documents/friendships/$(pairId);
+      return request.auth != null
+        && exists(path)
+        && get(path).data.status == 'accepted'
+        && request.auth.uid in get(path).data.users;
+    }
+
+    function isValidTrack(t) {
+      return t is map
+        && t.id is string && t.id.size() > 0 && t.id.size() <= 300
+        && t.title is string && t.title.size() > 0 && t.title.size() <= 200
+        && t.url is string && t.url.size() <= 2048 && t.url.matches('^https?://.*');
+    }
+
+    function isValidMessage() {
+      let d = request.resource.data;
+      let fields = ['from', 'tipo', 'texto', 'track', 'playlist', 'criadoEm'];
+      return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
+        && d.from == request.auth.uid
+        && d.criadoEm == request.time
+        && d.texto is string && d.texto.size() <= 500
+        && d.track is map && d.playlist is map
+        && (d.tipo == 'texto' ? d.texto.size() > 0 : true)
+        && (d.tipo == 'musica' ? isValidTrack(d.track) : true)
+        && (d.tipo == 'playlist'
+            ? (d.playlist.name is string && d.playlist.name.size() > 0 && d.playlist.name.size() <= 40
+               && d.playlist.tracks is list && d.playlist.tracks.size() > 0 && d.playlist.tracks.size() <= 50)
+            : true)
+        && d.tipo in ['texto', 'musica', 'playlist'];
     }
   }
 }

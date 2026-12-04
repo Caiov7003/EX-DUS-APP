@@ -8,6 +8,7 @@ import { createAudiusSearch } from './services/audius.js';
 import { createArchiveSearch } from './services/archive.js';
 import { createCcMixterSearch, createHearThisSearch, createJamendoSearch } from './services/open-sources.js';
 import { initRadio } from './ui/radio.js';
+import { goOffline, initFriends, setSocialUser } from './ui/friends.js';
 import { createAudioSearch } from './services/audio-search.js';
 import { initLocal, setLocalUser } from './ui/local.js';
 import { read, write } from './services/storage.js';
@@ -50,6 +51,7 @@ function openHome(profile) {
   setLibraryUser(profile.uid);
   setLocalUser(profile.uid);
   setLyricsUser(profile.uid);
+  setSocialUser(profile);
   restoreSession(profile.uid);
   // Quem ainda não tem estilos vê a escolha uma vez (pode pular).
   if (!cleanGenres(profile.generosMusicais).length && !read(skippedKey())) chooseGenres();
@@ -64,6 +66,7 @@ function resetApp() {
   setLibraryUser(null);
   setLocalUser(null);
   setLyricsUser(null);
+  setSocialUser(null);
   resetSuggestions();
 }
 
@@ -160,6 +163,7 @@ async function handleNickname(event) {
 
 async function handleLogout() {
   try {
+    await goOffline();
     await logout();
   } catch (error) {
     console.error(error);
@@ -179,6 +183,7 @@ function start() {
   initLyrics();
   initLocal();
   initRadio();
+  initFriends();
   initGenres({ onSave: handleGenres, onSkip: skipGenres });
   onPlayer('track', track => markPlaying(track?.id));
   $('btn-genres').addEventListener('click', chooseGenres);
