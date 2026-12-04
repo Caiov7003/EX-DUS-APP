@@ -35,7 +35,8 @@ export function buildPublicProfile(profile, { online, listening, hash }) {
     uid: profile.uid,
     nickname: profile.nickname,
     nicknameLower: normalizeSearch(profile.nickname),
-    avatarUrl: String(profile.avatarUrl ?? ''),
+    avatarUrl: safeAvatar(profile.avatarUrl),
+    amigoId: profile.amigoId ?? '',
     emailHash: hash ?? '',
     generosMusicais: Array.isArray(profile.generosMusicais) ? profile.generosMusicais.slice(0, 5) : [],
     online: Boolean(online),
@@ -111,4 +112,38 @@ export function parseMessage(id, data) {
     return playlist ? { ...base, kind: 'playlist', playlist } : null;
   }
   return null;
+}
+
+// ---------- ID de amigo ----------
+// 8 caracteres sem 0/O/1/I/L (fáceis de ditar). Precisa bater com firestore.rules.
+export const FRIEND_ID_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+export const FRIEND_ID_LENGTH = 8;
+
+export function generateFriendId(random = bound => {
+  const bytes = globalThis.crypto.getRandomValues(new Uint32Array(1));
+  return bytes[0] % bound;
+}) {
+  let code = '';
+  for (let i = 0; i < FRIEND_ID_LENGTH; i += 1) code += FRIEND_ID_ALPHABET[random(FRIEND_ID_ALPHABET.length)];
+  return code;
+}
+
+/** "ABCD2345" -> "ABCD-2345". */
+export const formatFriendId = code => (code ? `${code.slice(0, 4)}-${code.slice(4)}` : '');
+
+/** Aceita "abcd-2345", "ABCD 2345"...; devolve o código ou null se não for um ID. */
+export function parseFriendId(term) {
+  const code = String(term ?? '').toUpperCase().replace(/[\s-]/g, '');
+  return new RegExp(`^[${FRIEND_ID_ALPHABET}]{${FRIEND_ID_LENGTH}}$`).test(code) ? code : null;
+}
+
+// ---------- Foto de perfil ----------
+export const AVATAR_MAX_CHARS = 40000; // limite do firestore.rules
+
+/** Foto aceita: link https ou imagem pequena embutida (data URL). Qualquer outra coisa vira vazio. */
+export function safeAvatar(value) {
+  const url = String(value ?? '');
+  if (/^https:\/\//.test(url) && url.length <= 2048) return url;
+  if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(url) && url.length <= AVATAR_MAX_CHARS) return url;
+  return '';
 }

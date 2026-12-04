@@ -120,6 +120,7 @@ export function showView(name) {
   $('view-local').hidden = name !== 'local';
   $('view-radio').hidden = name !== 'radio';
   $('view-friends').hidden = name !== 'friends';
+  $('view-community').hidden = name !== 'community';
   $('search-area').hidden = name !== 'home';
   for (const tab of document.querySelectorAll('.tab')) {
     tab.classList.toggle('active', tab.dataset.view === name);

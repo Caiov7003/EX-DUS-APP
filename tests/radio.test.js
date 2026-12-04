@@ -102,6 +102,6 @@ test('Radio Browser: usa filtros, cai para o próximo servidor e não lança', a
 test('localização converte coordenadas em país, estado e cidade', async () => {
   const geo = { getCurrentPosition: success => success({ coords: { latitude: -3.7, longitude: -38.5 } }) };
   const fetchFn = ok({ countryCode: 'BR', principalSubdivision: 'Ceará', city: 'Fortaleza' });
-  assert.deepEqual(await locate({ geo, fetchFn }), { country: 'BR', state: 'Ceará', city: 'Fortaleza' });
-  await assert.rejects(locate({ geo: null }));
+  assert.deepEqual(await locate({ geo, fetchFn }), { country: 'BR', state: 'Ceará', city: 'Fortaleza', precise: true });
+  await assert.rejects(locate({ geo: null, fetchFn: async () => { throw new Error('rede'); } }));
 });

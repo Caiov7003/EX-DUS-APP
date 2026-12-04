@@ -34,6 +34,16 @@ export async function saveGenres(uid, generosMusicais) {
   }));
 }
 
+/** Troca a foto (link https ou imagem pequena embutida) no perfil privado. */
+export async function saveAvatar(uid, avatarUrl) {
+  return withTimeout(runTransaction(getServices().db, async transaction => {
+    const ref = userRef(uid);
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists()) throw new Error('perfil inexistente');
+    transaction.update(ref, { avatarUrl, atualizadoEm: serverTimestamp() });
+  }));
+}
+
 export async function saveNickname(user, nickname) {
   // Transação: exige conexão e não sobrescreve dados salvos em outro aparelho.
   return withTimeout(runTransaction(getServices().db, async transaction => {

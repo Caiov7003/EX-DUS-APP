@@ -64,6 +64,18 @@ export function createRadioService({ fetchFn = (...args) => fetch(...args), serv
         return [];
       }
     },
+    /** Estados/regiões de um país (pelo nome em inglês do Radio Browser), mais populosos primeiro. */
+    async states(countryName) {
+      if (!countryName) return [];
+      try {
+        const body = await getJson(`/json/states/${encodeURIComponent(countryName)}/`);
+        return body.filter(s => s.name && s.stationcount > 0 && s.country === countryName)
+          .sort((a, b) => b.stationcount - a.stationcount).slice(0, 80).map(s => s.name);
+      } catch (error) {
+        console.warn(error);
+        return [];
+      }
+    },
     /** Pedido pelo guia do Radio Browser: conta a escuta, sem esperar resposta. */
     click(stationuuid) {
       const id = String(stationuuid).replace(/^rb-/, '');
@@ -72,16 +84,51 @@ export function createRadioService({ fetchFn = (...args) => fetch(...args), serv
   };
 }
 
-/** Pede a posição ao aparelho (só depois do toque da pessoa) e converte em país/estado/cidade. */
-export async function locate({ fetchFn = (...args) => fetch(...args), geo = globalThis.navigator?.geolocation } = {}) {
-  if (!geo) throw new Error('sem geolocalização');
-  const position = await new Promise((resolve, reject) =>
-    geo.getCurrentPosition(resolve, reject, { timeout: 10000, maximumAge: 600000 }));
-  const { latitude, longitude } = position.coords;
-  const params = new URLSearchParams({ latitude, longitude, localityLanguage: 'pt' });
-  const response = await fetchFn(`${REVERSE}?${params}`);
-  if (!response.ok) throw new Error('geocodificação falhou');
-  const body = await response.json();
-  if (!body.countryCode) throw new Error('local desconhecido');
-  return { country: body.countryCode, state: body.principalSubdivision || '', city: body.city || body.locality || '' };
+export class LocateError extends Error {
+  constructor(code) {
+    super(code);
+    this.code = code; // 'denied' | 'network' | 'unknown'
+  }
+}
+
+const getPosition = (geo, timeout) => new Promise((resolve, reject) =>
+  geo.getCurrentPosition(resolve, reject, { timeout, maximumAge: 600000, enableHighAccuracy: false }));
+
+/**
+ * Descobre país/estado/cidade. Primeiro tenta o GPS/rede do aparelho (pede permissão);
+ * se o ambiente não tiver geolocalização (PC) ou ela falhar, usa a localização aproximada
+ * pelo IP. Se a pessoa NEGAR a permissão, não contorna: lança LocateError('denied')
+ * (só usa o IP se pedido de novo com approximate: true).
+ * Retorna { country, state, city, precise }.
+ */
+export async function locate({
+  fetchFn = (...args) => fetch(...args), geo = globalThis.navigator?.geolocation, approximate = false, timeout = 12000
+} = {}) {
+  const params = new URLSearchParams({ localityLanguage: 'pt' });
+  let precise = false;
+  if (!approximate && geo) {
+    try {
+      const { coords } = await getPosition(geo, timeout);
+      params.set('latitude', String(coords.latitude));
+      params.set('longitude', String(coords.longitude));
+      precise = true;
+    } catch (error) {
+      if (error?.code === 1) throw new LocateError('denied');
+      // indisponível ou demorou: segue para a localização aproximada
+    }
+  }
+  let body;
+  try {
+    const response = await fetchFn(`${REVERSE}?${params}`);
+    if (!response.ok) throw new Error(`geo ${response.status}`);
+    body = await response.json();
+  } catch (error) {
+    console.warn(error);
+    throw new LocateError('network');
+  }
+  if (!body?.countryCode) throw new LocateError('unknown');
+  return {
+    country: body.countryCode, state: body.principalSubdivision || '',
+    city: body.city || body.locality || '', precise
+  };
 }

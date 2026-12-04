@@ -79,6 +79,12 @@
         <div class="profile-panel">
           <strong id="profile-name"></strong>
           <span id="profile-email"></span>
+          <div class="id-card id-card-small">
+            <div class="id-info"><span class="id-label">Seu ID de amigo</span><strong id="profile-friend-id" class="id-value">…</strong></div>
+            <button id="profile-friend-copy" type="button" class="btn btn-sm" disabled>Copiar</button>
+          </div>
+          <button id="btn-avatar" type="button" class="btn btn-outline">Alterar foto</button>
+          <input id="avatar-file" type="file" accept="image/*" hidden>
           <button id="btn-genres" type="button" class="btn btn-outline">Meus estilos</button>
           <button type="button" class="btn btn-outline" data-logout>Sair</button>
         </div>
@@ -154,17 +160,31 @@
 
     <section id="view-radio" class="view" hidden>
       <h2>Rádios</h2>
-      <p class="shelf-status">Ao vivo, de graça, com o diretório aberto <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a>.</p>
-      <div class="radio-filters">
-        <select id="radio-country" aria-label="País"></select>
-        <input id="radio-state" type="text" maxlength="40" placeholder="Estado (opcional)" aria-label="Estado">
-        <button id="radio-locate" type="button" class="btn btn-outline">Usar minha localização</button>
+      <p class="shelf-status">Ao vivo e de graça, pelo diretório aberto <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a>.</p>
+
+      <div class="panel">
+        <div class="panel-head">
+          <strong>Sua região</strong>
+          <span id="radio-region-label" class="panel-note"></span>
+        </div>
+        <div class="field-row">
+          <label class="field"><span>País</span><select id="radio-country" aria-label="País"></select></label>
+          <label class="field"><span>Estado</span><input id="radio-state" type="text" list="radio-states" maxlength="40" placeholder="Opcional" aria-label="Estado" autocomplete="off"></label>
+        </div>
+        <datalist id="radio-states"></datalist>
+        <div class="panel-actions-row">
+          <button id="radio-locate" type="button" class="btn btn-sm">Usar minha localização</button>
+          <button id="radio-locate-ip" type="button" class="btn btn-sm btn-ghost" hidden>Usar localização aproximada</button>
+          <button id="radio-clear" type="button" class="btn btn-sm btn-ghost" hidden>Limpar filtros</button>
+        </div>
+        <p id="radio-locate-help" class="shelf-status" role="status"></p>
       </div>
+
       <form id="radio-form" class="row-form">
         <input id="radio-name" type="search" maxlength="60" placeholder="Buscar rádio pelo nome" aria-label="Buscar rádio">
         <button type="submit" class="btn">Buscar</button>
       </form>
-      <div id="radio-genres" class="chips" role="group" aria-label="Gênero"></div>
+      <div id="radio-genres" class="chip-row" role="group" aria-label="Gênero"></div>
       <p id="radio-status" class="shelf-status" role="status"></p>
       <section id="radio-local-section" hidden>
         <h3 id="radio-local-title" class="section-title">Rádios locais</h3>
@@ -174,11 +194,26 @@
       <ul id="radio-list" class="list card-grid"></ul>
     </section>
 
+    <section id="view-community" class="view" hidden>
+      <h2>Comunidade</h2>
+      <p class="shelf-status">Músicas e rádios que outras pessoas do Êxodus compartilharam. Tudo vem de fontes livres: toque para ouvir ou salve nas suas playlists.</p>
+      <div class="row-form">
+        <input id="community-filter" type="search" maxlength="60" placeholder="Filtrar por música, artista ou pessoa" aria-label="Filtrar a comunidade">
+        <button id="community-share" type="button" class="btn">+ Compartilhar</button>
+      </div>
+      <p id="community-status" class="shelf-status" role="status"></p>
+      <ul id="community-list" class="list"></ul>
+    </section>
+
     <section id="view-friends" class="view" hidden>
       <div id="friends-main">
         <h2>Amigos</h2>
+        <div class="id-card">
+          <div class="id-info"><span class="id-label">Seu ID de amigo</span><strong id="friend-id-value" class="id-value">…</strong></div>
+          <button id="friend-id-copy" type="button" class="btn btn-sm" disabled>Copiar</button>
+        </div>
         <form id="friend-form" class="row-form">
-          <input id="friend-search" type="search" maxlength="60" placeholder="Buscar por apelido ou e-mail" aria-label="Buscar amigos">
+          <input id="friend-search" type="search" maxlength="60" placeholder="Apelido, e-mail ou ID de amigo" aria-label="Buscar amigos">
           <button type="submit" class="btn">Buscar</button>
         </form>
         <p id="friend-status" class="shelf-status" role="status"></p>
@@ -199,9 +234,10 @@
 
       <div id="chat-view" hidden>
         <div class="chat-head">
-          <button id="chat-back" type="button" class="btn btn-outline">‹ Voltar</button>
+          <button id="chat-back" type="button" class="btn btn-sm btn-ghost">‹ Voltar</button>
+          <span id="chat-avatar" class="chat-avatar"></span>
           <div class="chat-who"><strong id="chat-name"></strong><span id="chat-presence"></span></div>
-          <button id="chat-unfriend" type="button" class="btn btn-outline">Desfazer</button>
+          <button id="chat-unfriend" type="button" class="btn btn-sm btn-ghost">Desfazer</button>
         </div>
         <ul id="chat-messages" class="chat-messages" aria-live="polite"></ul>
         <form id="chat-form" class="chat-form">
@@ -322,11 +358,15 @@
       </button>
       <button class="tab" data-view="local">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h10V5zm6 2h3v2h-2v5a2.5 2.5 0 1 1-1-2z"/></svg>
-        <span>Minhas Músicas</span>
+        <span>Arquivos</span>
       </button>
       <button class="tab" data-view="radio">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 7.4 18.8 2l.7 1.9L8.6 7.7H20a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9.4a2 2 0 0 1 1.2-2zM4 9.7V19h16V9.7zm4 1.8a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm7 .5h3v1.6h-3zm0 3h3v1.6h-3z"/></svg>
         <span>Rádios</span>
+      </button>
+      <button class="tab" data-view="community">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 9h-3a15.6 15.6 0 0 0-1.4-5A8 8 0 0 1 18.9 11zM12 4c.8 1 1.6 3 1.9 7h-3.8c.3-4 1.1-6 1.9-7zM4.1 13h3a15.6 15.6 0 0 0 1.4 5A8 8 0 0 1 4.1 13zm3-2h-3a8 8 0 0 1 4.4-5 15.6 15.6 0 0 0-1.4 5zM12 20c-.8-1-1.6-3-1.9-7h3.8c-.3 4-1.1 6-1.9 7zm2.5-2a15.6 15.6 0 0 0 1.4-5h3a8 8 0 0 1-4.4 5z"/></svg>
+        <span>Pública</span>
       </button>
       <button class="tab" data-view="friends">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm8 0a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM9 13c3.3 0 7 1.6 7 4.5V20H2v-2.5C2 14.6 5.7 13 9 13zm8 .2c2.7.2 5 1.5 5 3.8V20h-4v-2.5c0-1.6-.4-3-1-4.3z"/></svg>
@@ -351,7 +391,7 @@
 
   <div id="share-sheet" class="modal" hidden>
     <div class="sheet">
-      <h3>Enviar ao amigo</h3>
+      <h3 id="share-title">Enviar ao amigo</h3>
       <ul id="share-list" class="list"></ul>
       <button id="share-close" class="btn btn-outline">Fechar</button>
     </div>

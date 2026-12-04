@@ -5,8 +5,8 @@ import { addButton, importPlaylist, listPlaylists } from './library.js';
 import { currentTrack, onPlayer, playFrom } from './player.js';
 import * as api from '../services/social.js';
 import {
-  HEARTBEAT_MS, buildMessage, isOnline, listeningText, otherUid, presenceLabel, relation,
-  shareablePlaylist, shareableTrack
+  HEARTBEAT_MS, buildMessage, formatFriendId, isOnline, listeningText, otherUid, presenceLabel, relation,
+  safeAvatar, shareablePlaylist, shareableTrack
 } from '../domain/social.js';
 import { read, write } from '../services/storage.js';
 
@@ -28,15 +28,45 @@ function publish(online = true) {
   return api.publishProfile(self, { online, listening }).catch(error => console.warn(error));
 }
 
-function avatar(profile) {
+/** Foto redonda do usuário; sem foto (ou foto quebrada) mostra a inicial do apelido. */
+export function avatar(profile, className = 'cover person') {
   const initial = [...(profile?.nickname ?? '?')][0].toUpperCase();
-  if (!profile?.avatarUrl) return element('span', 'cover initial', initial);
-  const image = element('img', 'cover');
+  const url = safeAvatar(profile?.avatarUrl);
+  if (!url) return element('span', `${className} initial`, initial);
+  const image = element('img', className);
   image.alt = '';
   image.referrerPolicy = 'no-referrer';
-  image.addEventListener('error', () => image.replaceWith(element('span', 'cover initial', initial)));
-  image.src = profile.avatarUrl;
+  image.addEventListener('error', () => image.replaceWith(element('span', `${className} initial`, initial)));
+  image.src = url;
   return image;
+}
+
+/** Copia para a área de transferência (com plano B para WebViews sem a API moderna). */
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const field = element('textarea');
+    field.value = text;
+    field.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(field);
+    field.select();
+    const ok = document.execCommand?.('copy') ?? false;
+    field.remove();
+    return ok;
+  }
+}
+
+function showFriendId() {
+  const code = self?.amigoId ? formatFriendId(self.amigoId) : '';
+  for (const id of ['friend-id-value', 'profile-friend-id']) $(id).textContent = code || 'indisponível';
+  for (const id of ['friend-id-copy', 'profile-friend-copy']) $(id).disabled = !code;
+}
+
+async function copyFriendId() {
+  if (!self?.amigoId) return;
+  toast(await copyText(formatFriendId(self.amigoId)) ? 'ID copiado!' : `Seu ID: ${formatFriendId(self.amigoId)}`);
 }
 
 const profileOf = uid => profiles.get(uid) ?? { uid, nickname: 'Usuário do Êxodus' };
@@ -49,12 +79,13 @@ function presenceRow(profile, subtitle, onClick) {
 function pair(row, ...buttons) {
   const box = element('span', 'row-actions');
   box.append(...buttons);
+  row.classList.add('with-actions');
   row.append(box);
   return row;
 }
 
 const small = (label, onClick, outline = false) => {
-  const button = element('button', `btn${outline ? ' btn-outline' : ''}`, label);
+  const button = element('button', `btn btn-sm${outline ? ' btn-ghost' : ''}`, label);
   button.type = 'button';
   button.addEventListener('click', onClick);
   return button;
@@ -138,7 +169,9 @@ function watchFriendProfiles() {
 
 function renderChatHeader() {
   const who = profileOf(chat.other);
+  $('chat-avatar').replaceChildren(avatar(who));
   $('chat-name').textContent = who.nickname;
+  $('chat-name').title = who.nickname;
   $('chat-presence').textContent = presenceLabel(who);
 }
 
@@ -225,6 +258,7 @@ function openShare() {
     toast('Toque uma música da internet ou crie uma playlist para enviar.');
     return;
   }
+  $('share-title').textContent = 'Enviar ao amigo';
   $('share-list').replaceChildren(...rows);
   $('share-sheet').hidden = false;
 }
@@ -254,14 +288,24 @@ export async function goOffline() {
 /** Chamado ao entrar (profile) e ao sair (null). */
 export function setSocialUser(profile) {
   teardown();
-  self = profile;
+  self = profile ? { ...profile, amigoId: '' } : null;
+  showFriendId();
   $('friend-results').replaceChildren();
   $('friend-search').value = '';
   $('friend-status').textContent = '';
   $('friends-badge').hidden = true;
   if (!self) return;
   $('friend-show-listening').checked = showListening();
-  publish(true);
+  const mine = self;
+  api.ensureFriendId(mine.uid).then(code => {
+    if (self !== mine) return;
+    self.amigoId = code;
+    showFriendId();
+    publish(true);
+  }).catch(error => {
+    console.warn(error);
+    if (self === mine) toast('Não foi possível criar seu ID de amigo. Publique o firestore.rules atualizado.');
+  });
   heartbeat = setInterval(() => publish(true), HEARTBEAT_MS);
   stopFriendships = api.watchFriendships(self.uid, list => {
     friendships = list;
@@ -275,7 +319,16 @@ export function setSocialUser(profile) {
   renderFriends();
 }
 
+/** Foto ou dados do perfil mudaram: republica o perfil público. */
+export function refreshSelf(profile) {
+  if (!self) return;
+  self = { ...profile, amigoId: self.amigoId };
+  publish(true);
+}
+
 export function initFriends() {
+  $('friend-id-copy').addEventListener('click', copyFriendId);
+  $('profile-friend-copy').addEventListener('click', copyFriendId);
   onPlayer('start', () => publish(true));
   onPlayer('track', () => markPlaying(currentTrack()?.id));
 
