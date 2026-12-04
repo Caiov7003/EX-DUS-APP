@@ -149,3 +149,12 @@ Aba **Amigos**: busca por apelido (começa com) ou e-mail completo, pedidos de a
 Coleções do Firestore: `users/{uid}` (privada, com o e-mail, como antes), **`publicProfiles/{uid}`** (apelido, foto, estilos, `online`, `ouvindoAgora`, `lastSeen`, `emailHash`), `friendships/{uidMenor_uidMaior}` e `chats/{uidMenor_uidMaior}/messages/{id}`. O e-mail nunca é publicado: a busca por e-mail compara um hash SHA-256. Quem não manda sinal por 5 minutos aparece como offline.
 
 **Publicar as regras:** console do Firebase → Firestore Database → aba **Regras** → apague tudo, cole o conteúdo de `firestore.rules` → **Publicar**. Sem isso o app mostra "O Firestore recusou".
+
+## ID de amigo, foto de perfil e Comunidade
+
+- **ID de amigo:** cada pessoa recebe um ID de 8 caracteres (ex.: `K7P2-M4QX`), gravado em `publicProfiles/{uid}.amigoId`. A unicidade vem de `friendIds/{código}`, que só pode ser criado uma vez. O ID aparece no menu do perfil e na aba Amigos, com botão **Copiar**, e a busca de amigos aceita apelido, e-mail ou ID.
+- **Foto de perfil:** menu do perfil → **Alterar foto**. A imagem é recortada e reduzida para 160×160 (JPEG) e guardada como texto no Firestore (`users` e `publicProfiles`), então aparece na hora na lista de amigos e no chat, no PC e no celular.
+- **Rádios:** "Usar minha localização" tenta o GPS do celular (pede permissão). No Windows, ou se o GPS não estiver disponível, usa a localização aproximada pelo IP (serviço BigDataCloud, que recebe seu IP ou as coordenadas). Se a permissão for negada, o app não contorna sozinho: explica como liberar e oferece a localização aproximada como botão.
+- **Aba Pública (Comunidade):** qualquer pessoa pode compartilhar uma música ou rádio que veio das fontes livres do app (Audius, Internet Archive, Jamendo, HearThis, ccMixter, Radio Browser). Os outros veem a lista, tocam, salvam nas playlists ou denunciam; o autor pode remover. As regras do Firestore só aceitam links dessas fontes (rádios ao vivo podem ter qualquer endereço). Denúncias ficam na coleção `reports`, que só se lê pelo console do Firebase.
+
+**Atualize as regras:** console do Firebase → Firestore Database → Regras → cole todo o `firestore.rules` → Publicar.

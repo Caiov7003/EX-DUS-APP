@@ -3,12 +3,14 @@ import { isProfileComplete, normalizeNickname, validateNickname } from './domain
 import {
   currentUser, describeSignInError, logout, observeSession, signInWithGoogle
 } from './services/auth.js';
-import { fetchProfile, saveGenres, saveNickname } from './services/users.js';
+import { fetchProfile, saveAvatar, saveGenres, saveNickname } from './services/users.js';
 import { createAudiusSearch } from './services/audius.js';
 import { createArchiveSearch } from './services/archive.js';
 import { createCcMixterSearch, createHearThisSearch, createJamendoSearch } from './services/open-sources.js';
 import { initRadio } from './ui/radio.js';
-import { goOffline, initFriends, setSocialUser } from './ui/friends.js';
+import { goOffline, initFriends, refreshSelf, setSocialUser } from './ui/friends.js';
+import { resizeAvatar } from './ui/avatar.js';
+import { initCommunity, setCommunityUser } from './ui/community.js';
 import { createAudioSearch } from './services/audio-search.js';
 import { initLocal, setLocalUser } from './ui/local.js';
 import { read, write } from './services/storage.js';
@@ -52,6 +54,7 @@ function openHome(profile) {
   setLocalUser(profile.uid);
   setLyricsUser(profile.uid);
   setSocialUser(profile);
+  setCommunityUser(profile);
   restoreSession(profile.uid);
   // Quem ainda não tem estilos vê a escolha uma vez (pode pular).
   if (!cleanGenres(profile.generosMusicais).length && !read(skippedKey())) chooseGenres();
@@ -67,7 +70,37 @@ function resetApp() {
   setLocalUser(null);
   setLyricsUser(null);
   setSocialUser(null);
+  setCommunityUser(null);
   resetSuggestions();
+}
+
+/** Troca a foto: salva no perfil privado e republica o perfil público (amigos e chat veem na hora). */
+async function changeAvatar(file) {
+  const profile = activeProfile;
+  try {
+    const avatarUrl = await resizeAvatar(file);
+    await saveAvatar(profile.uid, avatarUrl);
+    if (activeProfile !== profile) return;
+    profile.avatarUrl = avatarUrl;
+    renderHeader(profile);
+    refreshSelf(profile);
+    toast('Foto atualizada!');
+  } catch (error) {
+    console.warn(error);
+    toast(error?.code === 'permission-denied'
+      ? 'O Firestore recusou. Publique o firestore.rules atualizado.'
+      : 'Não foi possível trocar a foto. Tente outra imagem.');
+  }
+}
+
+function initAvatarPicker() {
+  $('btn-avatar').addEventListener('click', () => $('avatar-file').click());
+  $('avatar-file').addEventListener('change', () => {
+    const [file] = $('avatar-file').files;
+    $('avatar-file').value = '';
+    $('profile-menu').open = false;
+    if (file) changeAvatar(file);
+  });
 }
 
 async function handleGenres(genres) {
@@ -184,6 +217,8 @@ function start() {
   initLocal();
   initRadio();
   initFriends();
+  initCommunity();
+  initAvatarPicker();
   initGenres({ onSave: handleGenres, onSkip: skipGenres });
   onPlayer('track', track => markPlaying(track?.id));
   $('btn-genres').addEventListener('click', chooseGenres);
