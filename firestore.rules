@@ -36,6 +36,28 @@ service cloud.firestore {
       allow delete: if request.auth != null && resource.data.addedBy == request.auth.uid;
     }
 
+    // ---------- Playlists públicas ----------
+    // Cabeçalho em publicPlaylists/{uid_chave}; cada faixa é um documento em tracks/{00..49},
+    // validado individualmente (só fontes livres). Só o autor cria e remove.
+    match /publicPlaylists/{docId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && isValidPlaylistHeader(docId);
+      allow update: if false;
+      allow delete: if request.auth != null && resource.data.addedBy == request.auth.uid;
+
+      match /tracks/{n} {
+        allow read: if request.auth != null;
+        // getAfter: o cabeçalho é criado no mesmo lote (batch) e precisa ser do próprio autor.
+        allow create: if request.auth != null
+          && n.matches('^[0-9]{2}$')
+          && getAfter(/databases/$(database)/documents/publicPlaylists/$(docId)).data.addedBy == request.auth.uid
+          && isValidPlaylistTrack(n);
+        allow update: if false;
+        allow delete: if request.auth != null
+          && get(/databases/$(database)/documents/publicPlaylists/$(docId)).data.addedBy == request.auth.uid;
+      }
+    }
+
     // Denúncias: qualquer pessoa logada cria (uma por faixa); só o administrador lê, pelo console.
     match /reports/{reportId} {
       allow create: if request.auth != null && isValidReport(reportId);
@@ -90,15 +112,9 @@ service cloud.firestore {
         && (!exists(profile) || !('amigoId' in get(profile).data));
     }
 
-    function isValidCommunityTrack(docId) {
-      let d = request.resource.data;
-      let fields = ['addedBy', 'addedByName', 'key', 'id', 'title', 'channel', 'thumbnail', 'url', 'live', 'criadoEm'];
-      return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
-        && d.addedBy == request.auth.uid
-        && d.addedByName is string && d.addedByName.size() <= 40
-        && d.key is string && d.key.matches('^[a-z0-9]{6,16}$')
-        && docId == d.addedBy + '_' + d.key
-        && d.id is string && d.id.size() <= 300 && d.id.matches('^(au|ia|jm|ht|cc|rb)-.+')
+    // Campos comuns de uma faixa da comunidade (id/título/capa/link), só de fontes livres.
+    function isFreeTrack(d) {
+      return d.id is string && d.id.size() <= 300 && d.id.matches('^(au|ia|jm|ht|cc|rb)-.+')
         && d.title is string && d.title.size() > 0 && d.title.size() <= 200
         && d.channel is string && d.channel.size() <= 200
         && d.thumbnail is string && d.thumbnail.size() <= 2048 && (d.thumbnail == '' || d.thumbnail.matches('^https://.*'))
@@ -107,8 +123,42 @@ service cloud.firestore {
         // Fontes livres: só links das próprias fontes. Rádios ao vivo (rb-) podem ter qualquer host.
         && (d.live
             ? (d.id.matches('^rb-.+') && d.url.matches('^https?://.*'))
-            : d.url.matches('^https://([a-z0-9-]+\\.)*(audius\\.co|archive\\.org|jamendo\\.com|hearthis\\.at|ccmixter\\.org)/.*'))
+            : d.url.matches('^https://([a-z0-9-]+\\.)*(audius\\.co|archive\\.org|jamendo\\.com|hearthis\\.at|ccmixter\\.org)/.*'));
+    }
+
+    function isValidCommunityTrack(docId) {
+      let d = request.resource.data;
+      let fields = ['addedBy', 'addedByName', 'key', 'id', 'title', 'channel', 'thumbnail', 'url', 'live', 'criadoEm'];
+      return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
+        && d.addedBy == request.auth.uid
+        && d.addedByName is string && d.addedByName.size() <= 40
+        && d.key is string && d.key.matches('^[a-z0-9]{6,16}$')
+        && docId == d.addedBy + '_' + d.key
+        && isFreeTrack(d)
         && d.criadoEm == request.time;
+    }
+
+    function isValidPlaylistHeader(docId) {
+      let d = request.resource.data;
+      let fields = ['addedBy', 'addedByName', 'key', 'name', 'cover', 'count', 'criadoEm'];
+      return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
+        && d.addedBy == request.auth.uid
+        && d.addedByName is string && d.addedByName.size() <= 40
+        && d.key is string && d.key.matches('^[a-z0-9]{6,16}$')
+        && docId == d.addedBy + '_' + d.key
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+        && d.cover is string && d.cover.size() <= 2048 && (d.cover == '' || d.cover.matches('^https://.*'))
+        && d.count is int && d.count >= 1 && d.count <= 50
+        && d.criadoEm == request.time;
+    }
+
+    function isValidPlaylistTrack(n) {
+      let d = request.resource.data;
+      let fields = ['pos', 'id', 'title', 'channel', 'thumbnail', 'url', 'live'];
+      return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
+        && d.pos is int && d.pos >= 0 && d.pos < 50
+        && n == (d.pos < 10 ? '0' + string(d.pos) : string(d.pos))
+        && isFreeTrack(d);
     }
 
     function isValidReport(reportId) {

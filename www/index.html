@@ -154,6 +154,7 @@
         <ul id="detail-list" class="list"></ul>
         <p id="empty-detail" class="empty">Playlist vazia. Toque em + em uma música para adicioná-la.</p>
         <button id="btn-play-all" type="button" class="btn">▶ Tocar tudo</button>
+        <button id="btn-publish" type="button" class="btn btn-outline">Publicar na aba Pública</button>
         <button id="btn-delete" class="btn btn-outline">Excluir playlist</button>
       </div>
     </section>
@@ -196,13 +197,26 @@
 
     <section id="view-community" class="view" hidden>
       <h2>Comunidade</h2>
-      <p class="shelf-status">Músicas e rádios que outras pessoas do Êxodus compartilharam. Tudo vem de fontes livres: toque para ouvir ou salve nas suas playlists.</p>
+      <p class="shelf-status">Músicas, rádios e playlists que outras pessoas do Êxodus compartilharam. Tudo vem de fontes livres.</p>
+      <div id="community-kinds" class="segments" role="group" aria-label="Tipo">
+        <button class="segment selected" data-kind="all" type="button">Tudo</button>
+        <button class="segment" data-kind="music" type="button">Músicas</button>
+        <button class="segment" data-kind="radio" type="button">Rádios</button>
+        <button class="segment" data-kind="playlist" type="button">Playlists</button>
+      </div>
       <div class="row-form">
-        <input id="community-filter" type="search" maxlength="60" placeholder="Filtrar por música, artista ou pessoa" aria-label="Filtrar a comunidade">
+        <input id="community-filter" type="search" maxlength="60" placeholder="Filtrar por nome, artista ou pessoa" aria-label="Filtrar a comunidade">
         <button id="community-share" type="button" class="btn">+ Compartilhar</button>
       </div>
       <p id="community-status" class="shelf-status" role="status"></p>
-      <ul id="community-list" class="list"></ul>
+      <section id="community-playlists-section" hidden>
+        <h3 class="section-title">Playlists</h3>
+        <ul id="community-playlists" class="list playlist-cards"></ul>
+      </section>
+      <section id="community-tracks-section">
+        <h3 id="community-tracks-title" class="section-title">Músicas e rádios</h3>
+        <ul id="community-list" class="list"></ul>
+      </section>
     </section>
 
     <section id="view-friends" class="view" hidden>

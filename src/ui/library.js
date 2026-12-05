@@ -114,6 +114,9 @@ export function importPlaylist(name, tracks) {
   return true;
 }
 
+/** Playlist aberta no detalhe (ou undefined). */
+export const openPlaylist = () => playlists.find(p => p.id === openId);
+
 export function showView(name) {
   $('view-home').hidden = name !== 'home';
   $('view-playlists').hidden = name !== 'playlists';
