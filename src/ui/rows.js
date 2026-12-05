@@ -1,6 +1,18 @@
 // Linhas e cartões de faixa usados na busca, no histórico e nas playlists.
 // textContent em tudo: títulos vêm de terceiros e não podem virar HTML.
 
+/** Agrupa várias chamadas seguidas numa só por quadro: evita redesenhar a lista a cada atualização do Firestore. */
+export function coalesce(fn) {
+  let scheduled = false;
+  return () => {
+    if (scheduled) return;
+    scheduled = true;
+    const run = () => { scheduled = false; fn(); };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+    else setTimeout(run, 16);
+  };
+}
+
 export function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;

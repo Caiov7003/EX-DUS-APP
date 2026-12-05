@@ -167,3 +167,7 @@ Em **Playlists** (e dentro de cada playlist) use **+ Adicionar link de áudio**:
 ## Tema visual
 
 Todo o visual novo fica em `www/theme.css` (carregado depois de `style.css`): fundo em degradê com brilho laranja, superfícies translúcidas, botões em pílula, glow do botão de tocar e da marca, equalizador no item tocando, barra lateral fixa no PC (≥ 900 px) e mini-player flutuante com barra de abas arredondada no celular. Nenhum JavaScript ou ID foi alterado. Capas e avatares em GIF animado funcionam onde a imagem é exibida (`object-fit: cover`).
+
+## Desempenho
+
+O tema não usa `backdrop-filter`, fundo fixo repintando nem animações de `box-shadow`/`filter`: só `transform` e `opacity` animam. Listas longas usam `content-visibility: auto`; as telas Pública e Amigos agrupam as atualizações do Firestore em um redesenho por quadro; o relógio do player só mexe no DOM quando o texto muda e pausa com a tela oculta. No celular (≤ 899 px) o layout é próprio: cabeçalho enxuto, listas em coluna única, player compacto e abas grandes. No PC a barra lateral continua igual.

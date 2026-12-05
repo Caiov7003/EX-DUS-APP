@@ -1,6 +1,6 @@
 // Aba "Amigos": busca, pedidos, lista com presença e chat 1 para 1 com cards de música.
 import { $, toast } from './screens.js';
-import { element, itemRow, markPlaying, trackRow } from './rows.js';
+import { coalesce, element, itemRow, markPlaying, trackRow } from './rows.js';
 import { addButton, importPlaylist, listPlaylists } from './library.js';
 import { currentTrack, onPlayer, playFrom } from './player.js';
 import * as api from '../services/social.js';
@@ -101,7 +101,9 @@ async function guarded(action, failure) {
   }
 }
 
-function renderFriends() {
+const renderFriends = coalesce(renderFriendsNow);
+
+function renderFriendsNow() {
   if (!self) return;
   const incoming = friendships.filter(f => relation(f, self.uid) === 'incoming');
   const outgoing = friendships.filter(f => relation(f, self.uid) === 'outgoing');

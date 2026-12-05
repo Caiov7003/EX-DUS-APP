@@ -1,6 +1,6 @@
 // Aba "Pública": biblioteca da comunidade (músicas, rádios e playlists compartilhadas).
 import { $, toast } from './screens.js';
-import { actionButton, element, itemRow, markPlaying, trackRow } from './rows.js';
+import { actionButton, coalesce, element, itemRow, markPlaying, trackRow } from './rows.js';
 import { addButton, importPlaylist, listPlaylists, openPlaylist } from './library.js';
 import { avatar } from './friends.js';
 import { currentTrack, playFrom } from './player.js';
@@ -138,7 +138,9 @@ function visibleTracks() {
   return filterCommunity(wanted, filter);
 }
 
-function render() {
+const render = coalesce(renderNow);
+
+function renderNow() {
   const showPlaylists = kind === 'all' || kind === 'playlist';
   const showTracks = kind !== 'playlist';
 
