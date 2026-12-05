@@ -144,6 +144,7 @@
           <input id="playlist-name" type="text" maxlength="40" placeholder="Nome da nova playlist" required>
           <button type="submit" class="btn">Criar</button>
         </form>
+        <button id="btn-add-link" type="button" class="btn btn-sm btn-ghost">+ Adicionar link de áudio</button>
         <ul id="playlist-list" class="list"></ul>
         <p id="empty-playlists" class="empty">Você ainda não criou playlists.</p>
       </div>
@@ -154,6 +155,7 @@
         <ul id="detail-list" class="list"></ul>
         <p id="empty-detail" class="empty">Playlist vazia. Toque em + em uma música para adicioná-la.</p>
         <button id="btn-play-all" type="button" class="btn">▶ Tocar tudo</button>
+        <button id="btn-add-link-detail" type="button" class="btn btn-outline">+ Adicionar link de áudio</button>
         <button id="btn-publish" type="button" class="btn btn-outline">Publicar na aba Pública</button>
         <button id="btn-delete" class="btn btn-outline">Excluir playlist</button>
       </div>
@@ -401,6 +403,22 @@
     </div>
   </div>
 
+  </div>
+
+  <div id="direct-modal" class="modal" hidden>
+    <form id="direct-form" class="sheet" autocomplete="off">
+      <h3>Adicionar link de áudio</h3>
+      <p class="shelf-status">Cole o endereço direto de um arquivo de áudio (.mp3, .ogg, .wav, .m4a, .flac…). Nada é enviado: o Êxodus só guarda o link.</p>
+      <label class="field"><span>Link do áudio (http ou https)</span><input id="direct-url" type="text" inputmode="url" maxlength="2048" placeholder="https://exemplo.com/musica.mp3" required></label>
+      <label class="field"><span>Título</span><input id="direct-title" type="text" maxlength="200" placeholder="Nome da música" required></label>
+      <label class="field"><span>Artista (opcional)</span><input id="direct-artist" type="text" maxlength="200" placeholder="Quem canta"></label>
+      <p id="direct-status" class="shelf-status" role="status"></p>
+      <div class="panel-actions-row">
+        <button id="direct-add" type="submit" class="btn btn-sm">Adicionar à playlist</button>
+        <button id="direct-play" type="button" class="btn btn-sm btn-ghost">Tocar agora</button>
+        <button id="direct-cancel" type="button" class="btn btn-sm btn-ghost">Cancelar</button>
+      </div>
+    </form>
   </div>
 
   <div id="share-sheet" class="modal" hidden>

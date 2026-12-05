@@ -159,3 +159,7 @@ Coleções do Firestore: `users/{uid}` (privada, com o e-mail, como antes), **`p
 - **Playlists públicas:** em Playlists → abra uma playlist → **Publicar na aba Pública** (ou **+ Compartilhar** na aba Pública). Só entram faixas das fontes livres, até 50; arquivos do aparelho ficam de fora e o app avisa quantos. A aba tem filtros Tudo / Músicas / Rádios / Playlists; cada card mostra capa, criador, nº de faixas e permite **Ouvir agora**, **Salvar** (copia para as suas playlists) e **Denunciar** ou **Remover** (autor). Cada playlist vira `publicPlaylists/{uid_chave}` com uma faixa por documento em `tracks/{00..49}`, para as regras validarem cada link.
 
 **Atualize as regras:** console do Firebase → Firestore Database → Regras → cole todo o `firestore.rules` → Publicar.
+
+## Faixa por link direto de áudio
+
+Em **Playlists** (e dentro de cada playlist) use **+ Adicionar link de áudio**: cole uma URL http/https de um arquivo de áudio (.mp3, .ogg, .wav, .m4a, .flac…), informe o título e, se quiser, o artista. O Êxodus testa o link, guarda só o endereço (nada é enviado) e a faixa entra na playlist. Ela pode ser publicada na aba **Pública** junto com as faixas das bibliotecas livres — tudo só com o Cloud Firestore gratuito, sem Firebase Storage. Publique apenas áudios que você tem o direito de compartilhar; endereços locais/privados não são publicados. Republique o `firestore.rules` no console do Firebase.

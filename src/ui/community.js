@@ -7,8 +7,11 @@ import { currentTrack, playFrom } from './player.js';
 import * as api from '../services/community.js';
 import { getPublicProfile } from '../services/social.js';
 import {
-  communityPlaylist, communityTrack, filterCommunity, filterPlaylists
+  communityPlaylist, communityTrack, directCount, filterCommunity, filterPlaylists
 } from '../domain/community.js';
+import { isDirect } from '../domain/direct.js';
+
+const DIRECT_WARNING = 'Links diretos: publique só áudios que você tem o direito de compartilhar (seus, domínio público ou licença livre).';
 
 let self = null;
 let items = [];        // músicas e rádios
@@ -113,7 +116,8 @@ export async function publishPlaylist(playlist) {
   }
   const notes = [
     skipped ? `${skipped} faixa(s) do seu aparelho ou de outra origem ficam de fora (não existem para outras pessoas).` : '',
-    trimmed ? `${trimmed} faixa(s) passam do limite de 50 e ficam de fora.` : ''
+    trimmed ? `${trimmed} faixa(s) passam do limite de 50 e ficam de fora.` : '',
+    directCount(tracks) ? `${directCount(tracks)} faixa(s) são links diretos. ${DIRECT_WARNING}` : ''
   ].filter(Boolean).join('\n');
   if (!confirm(`Publicar “${name}” na aba Pública com ${tracks.length} faixa(s)?${notes ? `\n\n${notes}` : ''}`)) return;
   try {
@@ -148,7 +152,7 @@ function render() {
   $('community-tracks-title').textContent = kind === 'radio' ? 'Rádios' : kind === 'music' ? 'Músicas' : 'Músicas e rádios';
   $('community-list').replaceChildren(...visible.map((item, index) => {
     const mine = item.addedBy === self?.uid;
-    const row = trackRow({ ...item.track, channel: `${item.track.channel} · por ${item.addedByName || 'alguém'}` }, {
+    const row = trackRow({ ...item.track, channel: `${item.track.channel}${isDirect(item.track) ? ' · link direto' : ''} · por ${item.addedByName || 'alguém'}` }, {
       onPlay: () => playFrom(tracks, index),
       action: addButton(item.track)
     });
@@ -190,6 +194,7 @@ async function report(item, reportKey) {
 
 async function share(track) {
   $('share-sheet').hidden = true;
+  if (isDirect(track) && !confirm(`Compartilhar este link direto?\n\n${DIRECT_WARNING}`)) return;
   try {
     await api.shareTrack(track, self);
     toast('Compartilhada com a comunidade!');

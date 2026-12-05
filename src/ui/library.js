@@ -87,7 +87,7 @@ function choose(playlist) {
   closePicker();
 }
 
-export function openPicker(track) {
+export function openPicker(track, directPlaylistId) {
   if (!track) {
     toast('Toque uma música primeiro.');
     return;
@@ -97,6 +97,11 @@ export function openPicker(track) {
     return;
   }
   pending = track;
+  const direct = directPlaylistId && playlists.find(p => p.id === directPlaylistId);
+  if (direct) {
+    choose(direct);
+    return;
+  }
   $('modal-name').value = '';
   $('modal-list').replaceChildren(...playlists.map(p => playlistRow(p, () => choose(p))));
   $('modal').hidden = false;
