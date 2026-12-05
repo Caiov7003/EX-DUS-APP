@@ -101,3 +101,66 @@ test('firestore.rules: ID único, foto, comunidade e denúncias', () => {
   }
   assert.equal((rules.match(/\{/g) ?? []).length, (rules.match(/\}/g) ?? []).length);
 });
+
+import {
+  MAX_PLAYLIST_TRACKS, buildPlaylistDoc, communityPlaylist, filterPlaylists, parsePlaylistHeader, parsePlaylistTracks
+} from '../src/domain/community.js';
+
+const radioTrack = { id: 'rb-1', title: 'Rádio', channel: 'Rádio · BR', thumbnail: '', kind: 'audio', url: 'http://r.test/live', live: true };
+const localTrack = { id: 'local-1', title: 'Do celular', channel: 'Eu', thumbnail: '', kind: 'audio', url: 'content://media/1' };
+
+test('playlist pública: fica só com fontes livres e conta o que ficou de fora', () => {
+  const { name, tracks, skipped, trimmed } = communityPlaylist({
+    name: '  Treino  ', tracks: [audius, localTrack, radioTrack, { ...audius }, { ...audius, id: 'xx-9' }]
+  });
+  assert.equal(name, 'Treino');
+  assert.deepEqual(tracks.map(t => t.id), ['au-9', 'rb-1']);
+  assert.equal(skipped, 2); // local + fonte desconhecida; a repetida some em silêncio
+  assert.equal(trimmed, 0);
+});
+
+test('playlist pública: limite de 50 faixas e de 40 letras no nome', () => {
+  const many = Array.from({ length: 60 }, (_, i) => ({ ...audius, id: `au-${i}` }));
+  const result = communityPlaylist({ name: 'N'.repeat(80), tracks: many });
+  assert.equal(result.tracks.length, MAX_PLAYLIST_TRACKS);
+  assert.equal(result.trimmed, 10);
+  assert.equal([...result.name].length, 40);
+});
+
+test('playlist pública: documento tem cabeçalho e uma faixa por documento (00, 01…)', () => {
+  assert.equal(buildPlaylistDoc({ name: 'Só local', tracks: [localTrack] }, { uid: 'u1', nickname: 'Ana' }), null);
+  assert.equal(buildPlaylistDoc({ name: '', tracks: [audius] }, { uid: 'u1', nickname: 'Ana' }), null);
+  const doc = buildPlaylistDoc({ name: 'Treino', tracks: [localTrack, audius, radioTrack] }, { uid: 'u1', nickname: 'Ana' });
+  assert.equal(doc.id, `u1_${trackKey('treino')}`);
+  assert.deepEqual(doc.header, { addedBy: 'u1', addedByName: 'Ana', key: trackKey('treino'), name: 'Treino',
+    cover: 'https://i/1.jpg', count: 2 });
+  assert.deepEqual(doc.tracks.map(t => [t.docId, t.data.pos, t.data.id]), [['00', 0, 'au-9'], ['01', 1, 'rb-1']]);
+  assert.equal(doc.tracks[1].data.live, true);
+});
+
+test('playlist pública: leitura revalida cabeçalho e faixas vindas de outras pessoas', () => {
+  assert.equal(parsePlaylistHeader('d', { name: 'X', count: 0 }), null);
+  assert.equal(parsePlaylistHeader('d', { name: 'X', count: 99 }), null);
+  assert.equal(parsePlaylistHeader('d', { name: 'X', count: 2, cover: 'http://x/c.jpg' }).cover, '');
+  assert.equal(parsePlaylistHeader('d', { name: ' Y ', count: 2, addedByName: 'Ana', atMs: 5 }).name, 'Y');
+  const rows = [
+    { pos: 2, id: 'au-2', title: 'B', channel: '', thumbnail: '', url: 'https://api.audius.co/v1/tracks/2/stream', live: false },
+    { pos: 0, id: 'au-1', title: 'A', channel: '', thumbnail: '', url: 'https://api.audius.co/v1/tracks/1/stream', live: false },
+    { pos: 1, id: 'au-3', title: 'Má', channel: '', thumbnail: '', url: 'file:///etc/passwd', live: false }
+  ];
+  assert.deepEqual(parsePlaylistTracks(rows).map(t => t.title), ['A', 'B']);
+  const items = [{ name: 'Reggae', addedByName: 'Caio' }, { name: 'Rock', addedByName: 'Ana' }];
+  assert.equal(filterPlaylists(items, 'caio').length, 1);
+  assert.equal(filterPlaylists(items, '').length, 2);
+});
+
+test('firestore.rules: playlists públicas validam cabeçalho e cada faixa', () => {
+  const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  for (const part of ['match /publicPlaylists/{docId}', 'match /tracks/{n}', 'isValidPlaylistHeader', 'isValidPlaylistTrack',
+    'getAfter(/databases/$(database)/documents/publicPlaylists/$(docId)).data.addedBy == request.auth.uid',
+    'd.count <= 50', 'd.pos < 50', 'isFreeTrack(d)']) {
+    assert.ok(rules.includes(part), part);
+  }
+  assert.equal((rules.match(/\{/g) ?? []).length, (rules.match(/\}/g) ?? []).length);
+  assert.equal((rules.match(/\(/g) ?? []).length, (rules.match(/\)/g) ?? []).length);
+});

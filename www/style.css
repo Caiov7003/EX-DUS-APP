@@ -981,3 +981,25 @@ body { overflow-x: hidden; }
 }
 @media (min-width: 820px) { .player { max-width: calc(var(--page-max) + 48px); } }
 @media (max-height: 560px) { .topbar { position: static; } }
+
+/* ---------- Playlists públicas ---------- */
+.pl-card { display: flex; flex-direction: column; overflow: hidden; background: var(--card); border: 1px solid var(--border); border-radius: 16px; }
+.pl-cover {
+  display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 2 / 1; max-height: 170px;
+  padding: 0; overflow: hidden; background: linear-gradient(135deg, #7a3000, #2b1200); cursor: pointer;
+}
+.pl-cover img { width: 100%; height: 100%; object-fit: cover; }
+.pl-note { font-size: 2.4rem; color: var(--accent-light); }
+.pl-body { display: flex; flex-direction: column; gap: 8px; padding: 12px; min-width: 0; }
+.pl-title { padding: 0; font-size: 1.05rem; font-weight: 700; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-by { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); font-size: 0.9rem; }
+.pl-by span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cover.person.mini { width: 24px; height: 24px; flex: none; font-size: 0.75rem; }
+.pl-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.playlist-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+@media (max-width: 819px) { .playlist-cards { grid-template-columns: 1fr; } }
+#community-kinds { flex-wrap: wrap; }
+
+/* Foco por teclado e rolagem automática não ficam escondidos atrás da barra fixa de cima nem do player */
+html { scroll-padding-top: 150px; scroll-padding-bottom: 340px; }
+@media (max-height: 560px) { html { scroll-padding-top: 20px; scroll-padding-bottom: 200px; } }

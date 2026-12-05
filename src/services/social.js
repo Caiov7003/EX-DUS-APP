@@ -82,6 +82,11 @@ async function searchByNickname(text, selfUid) {
   return found.docs.map(readProfile).filter(p => p && p.uid !== selfUid);
 }
 
+/** Perfil público de uma pessoa (ou null). */
+export async function getPublicProfile(uid) {
+  return readProfile(await getDoc(doc(db(), 'publicProfiles', uid)));
+}
+
 export function watchProfile(uid, callback) {
   return onSnapshot(doc(db(), 'publicProfiles', uid), snapshot => callback(readProfile(snapshot)),
     error => console.warn(error));
