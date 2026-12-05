@@ -1,14 +1,17 @@
 // Aba "Pública": biblioteca da comunidade (músicas, rádios e playlists compartilhadas).
 import { $, toast } from './screens.js';
-import { actionButton, element, itemRow, markPlaying, trackRow } from './rows.js';
+import { actionButton, coalesce, element, itemRow, markPlaying, trackRow } from './rows.js';
 import { addButton, importPlaylist, listPlaylists, openPlaylist } from './library.js';
 import { avatar } from './friends.js';
 import { currentTrack, playFrom } from './player.js';
 import * as api from '../services/community.js';
 import { getPublicProfile } from '../services/social.js';
 import {
-  communityPlaylist, communityTrack, filterCommunity, filterPlaylists
+  communityPlaylist, communityTrack, directCount, filterCommunity, filterPlaylists
 } from '../domain/community.js';
+import { isDirect } from '../domain/direct.js';
+
+const DIRECT_WARNING = 'Links diretos: publique só áudios que você tem o direito de compartilhar (seus, domínio público ou licença livre).';
 
 let self = null;
 let items = [];        // músicas e rádios
@@ -108,12 +111,13 @@ export async function publishPlaylist(playlist) {
   if (!self || !playlist) return;
   const { name, tracks, skipped, trimmed } = communityPlaylist(playlist);
   if (!tracks.length) {
-    toast('Nenhuma faixa desta playlist vem das fontes livres do Êxodus. Arquivos do aparelho não podem ser publicados.');
+    toast('Nenhuma faixa desta playlist vem das fontes livres do Exôdus. Arquivos do aparelho não podem ser publicados.');
     return;
   }
   const notes = [
     skipped ? `${skipped} faixa(s) do seu aparelho ou de outra origem ficam de fora (não existem para outras pessoas).` : '',
-    trimmed ? `${trimmed} faixa(s) passam do limite de 50 e ficam de fora.` : ''
+    trimmed ? `${trimmed} faixa(s) passam do limite de 50 e ficam de fora.` : '',
+    directCount(tracks) ? `${directCount(tracks)} faixa(s) são links diretos. ${DIRECT_WARNING}` : ''
   ].filter(Boolean).join('\n');
   if (!confirm(`Publicar “${name}” na aba Pública com ${tracks.length} faixa(s)?${notes ? `\n\n${notes}` : ''}`)) return;
   try {
@@ -134,7 +138,9 @@ function visibleTracks() {
   return filterCommunity(wanted, filter);
 }
 
-function render() {
+const render = coalesce(renderNow);
+
+function renderNow() {
   const showPlaylists = kind === 'all' || kind === 'playlist';
   const showTracks = kind !== 'playlist';
 
@@ -148,7 +154,7 @@ function render() {
   $('community-tracks-title').textContent = kind === 'radio' ? 'Rádios' : kind === 'music' ? 'Músicas' : 'Músicas e rádios';
   $('community-list').replaceChildren(...visible.map((item, index) => {
     const mine = item.addedBy === self?.uid;
-    const row = trackRow({ ...item.track, channel: `${item.track.channel} · por ${item.addedByName || 'alguém'}` }, {
+    const row = trackRow({ ...item.track, channel: `${item.track.channel}${isDirect(item.track) ? ' · link direto' : ''} · por ${item.addedByName || 'alguém'}` }, {
       onPlay: () => playFrom(tracks, index),
       action: addButton(item.track)
     });
@@ -190,12 +196,13 @@ async function report(item, reportKey) {
 
 async function share(track) {
   $('share-sheet').hidden = true;
+  if (isDirect(track) && !confirm(`Compartilhar este link direto?\n\n${DIRECT_WARNING}`)) return;
   try {
     await api.shareTrack(track, self);
     toast('Compartilhada com a comunidade!');
   } catch (error) {
     console.warn(error);
-    if (error?.code === 'invalid') toast('Só músicas e rádios das fontes livres do Êxodus podem ser compartilhadas.');
+    if (error?.code === 'invalid') toast('Só músicas e rádios das fontes livres do Exôdus podem ser compartilhadas.');
     else if (error?.code === 'permission-denied') toast('Você já compartilhou esta música (ou o Firestore recusou).');
     else toast('Não foi possível compartilhar.');
   }

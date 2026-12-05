@@ -1,9 +1,10 @@
 // Biblioteca pública: músicas que as pessoas compartilham para outras descobrirem.
 // Só entram faixas das fontes livres do app; os limites precisam bater com firestore.rules.
 import { shareableTrack } from './social.js';
+import { isDirect, isPublicHost } from './direct.js';
 
 export const MAX_COMMUNITY = 100;
-const SOURCE_ID = /^(au|ia|jm|ht|cc|rb)-/;
+const SOURCE_ID = /^(au|ia|jm|ht|cc|rb|url)-/;
 const FREE_HOSTS = /^https:\/\/([a-z0-9-]+\.)*(audius\.co|archive\.org|jamendo\.com|hearthis\.at|ccmixter\.org)\//i;
 
 /** Hash curto e estável do id da faixa (FNV-1a, 32 bits, em base 36). */
@@ -21,6 +22,8 @@ export function communityTrack(value) {
   const track = shareableTrack(value);
   if (!track || !SOURCE_ID.test(track.id)) return null;
   if (track.live) return track;
+  // Link direto de áudio (adicionado pela pessoa): qualquer host público, não rede interna.
+  if (isDirect(track)) return isPublicHost(track.url) ? track : null;
   return FREE_HOSTS.test(track.url) ? track : null;
 }
 
@@ -52,6 +55,9 @@ export function parseCommunityDoc(docId, data) {
   return { docId, track, addedBy: String(data.addedBy ?? ''), addedByName: String(data.addedByName ?? '').slice(0, 40),
     at: Number(data.atMs) || 0 };
 }
+
+/** Quantas faixas da lista são links diretos (a pessoa precisa confirmar que pode compartilhá-los). */
+export const directCount = tracks => tracks.filter(isDirect).length;
 
 export function filterCommunity(items, term) {
   const text = String(term ?? '').trim().toLowerCase();

@@ -25,7 +25,7 @@ let suggested = [];     // resultados atuais, usados se tocar sem escolher faixa
 let repeat = false;     // repetir a mesma faixa
 let started = false;    // a faixa atual já começou a tocar
 let mini = false;       // painel recolhido
-const listeners = { track: [], start: [], tick: [] };
+const listeners = { track: [], start: [], tick: [], state: [] };
 
 /** 'track' (escolhida), 'start' (começou a tocar) e 'tick' (posição mudou). */
 export function onPlayer(event, listener) {
@@ -39,6 +39,7 @@ const current = () => queue[index] ?? null;
 function setPlaying(value) {
   const changed = playing !== value;
   playing = value;
+  if (changed) emit('state', value);
   setMediaPlaying(value);
   if (value) {
     failed = false;
@@ -60,19 +61,35 @@ function position() {
   return audio.position();
 }
 
+// Só mexe no DOM quando o valor mudou: o relógio roda toda hora, mas o texto muda 1x por segundo.
+const shown = { seek: -1, now: null, total: null };
+
+function setText(id, key, text) {
+  if (shown[key] === text) return;
+  shown[key] = text;
+  $(id).textContent = text;
+}
+
 function showProgress(time, duration) {
   if (current()?.live) {
-    $('seek').value = 0;
-    $('seek').style.setProperty('--progress', '0%');
-    $('time-current').textContent = 'AO VIVO';
-    $('time-total').textContent = '';
+    if (shown.seek !== 0) {
+      shown.seek = 0;
+      $('seek').value = 0;
+      $('seek').style.setProperty('--progress', '0%');
+    }
+    setText('time-current', 'now', 'AO VIVO');
+    setText('time-total', 'total', '');
     return;
   }
   const ratio = duration > 0 ? Math.min(time / duration, 1) : 0;
-  $('seek').value = Math.round(ratio * 1000);
-  $('seek').style.setProperty('--progress', `${ratio * 100}%`);
-  $('time-current').textContent = formatTime(time);
-  $('time-total').textContent = formatTime(duration);
+  const step = Math.round(ratio * 1000);
+  if (shown.seek !== step) {
+    shown.seek = step;
+    $('seek').value = step;
+    $('seek').style.setProperty('--progress', `${ratio * 100}%`);
+  }
+  setText('time-current', 'now', formatTime(time));
+  setText('time-total', 'total', formatTime(duration));
 }
 
 function updateProgress() {
@@ -133,9 +150,10 @@ function stopEngines() {
 function startTimer() {
   clearInterval(progressTimer);
   progressTimer = setInterval(() => {
+    if (document.hidden) return; // sem tela, sem trabalho
     audio.refresh();
     updateProgress();
-  }, 500);
+  }, 1000);
 }
 
 function fail(message, { skip = false } = {}) {
@@ -226,6 +244,16 @@ export function playFrom(tracks, startIndex) {
 
 export function setSuggestedTracks(tracks) {
   suggested = [...tracks];
+}
+
+export const isPlaying = () => playing;
+export const queueInfo = () => ({ index: Math.max(index, 0), length: queue.length });
+
+/** Abre o seletor de saída de mídia do navegador (Remote Playback), quando existir. */
+export async function promptRemotePlayback() {
+  if (!audio?.remotePrompt) return false;
+  await audio.remotePrompt();
+  return true;
 }
 
 export function currentTrack() {
@@ -349,6 +377,8 @@ export function initPlayer() {
   });
 
   $('seek').addEventListener('change', () => {
+    shown.seek = -1; // o controle foi movido à mão: força reescrever
+    shown.now = null;
     const { duration } = position();
     if (duration > 0) seekTo(($('seek').value / 1000) * duration);
     seeking = false;

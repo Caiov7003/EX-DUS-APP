@@ -114,15 +114,18 @@ service cloud.firestore {
 
     // Campos comuns de uma faixa da comunidade (id/título/capa/link), só de fontes livres.
     function isFreeTrack(d) {
-      return d.id is string && d.id.size() <= 300 && d.id.matches('^(au|ia|jm|ht|cc|rb)-.+')
+      return d.id is string && d.id.size() <= 300 && d.id.matches('^(au|ia|jm|ht|cc|rb|url)-.+')
         && d.title is string && d.title.size() > 0 && d.title.size() <= 200
         && d.channel is string && d.channel.size() <= 200
         && d.thumbnail is string && d.thumbnail.size() <= 2048 && (d.thumbnail == '' || d.thumbnail.matches('^https://.*'))
         && d.live is bool
         && d.url is string && d.url.size() <= 2048
         // Fontes livres: só links das próprias fontes. Rádios ao vivo (rb-) podem ter qualquer host.
+        // Links diretos de áudio (url-): o usuário confirma o direito de compartilhar; qualquer link http(s), nunca ao vivo.
         && (d.live
             ? (d.id.matches('^rb-.+') && d.url.matches('^https?://.*'))
+            : d.id.matches('^url-.+')
+            ? d.url.matches('^https?://.*')
             : d.url.matches('^https://([a-z0-9-]+\\.)*(audius\\.co|archive\\.org|jamendo\\.com|hearthis\\.at|ccmixter\\.org)/.*'));
     }
 
