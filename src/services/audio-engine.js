@@ -111,6 +111,7 @@ function webEngine(onState) {
     },
     refresh() {},
     attach: async () => null,
+    remotePrompt: () => (audio.remote?.prompt ? audio.remote.prompt() : Promise.reject(new Error('sem suporte'))),
     position: () => ({
       time: audio.currentTime,
       duration: Number.isFinite(audio.duration) ? audio.duration : 0

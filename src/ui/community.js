@@ -111,7 +111,7 @@ export async function publishPlaylist(playlist) {
   if (!self || !playlist) return;
   const { name, tracks, skipped, trimmed } = communityPlaylist(playlist);
   if (!tracks.length) {
-    toast('Nenhuma faixa desta playlist vem das fontes livres do Êxodus. Arquivos do aparelho não podem ser publicados.');
+    toast('Nenhuma faixa desta playlist vem das fontes livres do Exôdus. Arquivos do aparelho não podem ser publicados.');
     return;
   }
   const notes = [
@@ -202,7 +202,7 @@ async function share(track) {
     toast('Compartilhada com a comunidade!');
   } catch (error) {
     console.warn(error);
-    if (error?.code === 'invalid') toast('Só músicas e rádios das fontes livres do Êxodus podem ser compartilhadas.');
+    if (error?.code === 'invalid') toast('Só músicas e rádios das fontes livres do Exôdus podem ser compartilhadas.');
     else if (error?.code === 'permission-denied') toast('Você já compartilhou esta música (ou o Firestore recusou).');
     else toast('Não foi possível compartilhar.');
   }

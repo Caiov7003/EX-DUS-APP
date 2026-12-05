@@ -69,7 +69,7 @@ async function copyFriendId() {
   toast(await copyText(formatFriendId(self.amigoId)) ? 'ID copiado!' : `Seu ID: ${formatFriendId(self.amigoId)}`);
 }
 
-const profileOf = uid => profiles.get(uid) ?? { uid, nickname: 'Usuário do Êxodus' };
+const profileOf = uid => profiles.get(uid) ?? { uid, nickname: 'Usuário do Exôdus' };
 
 function presenceRow(profile, subtitle, onClick) {
   const row = itemRow({ visual: avatar(profile), title: profile.nickname, subtitle, onClick });

@@ -23,7 +23,7 @@ test('tema leve: sem backdrop-filter nem fundo fixo repintando', () => {
 });
 
 test('tema leve: keyframes só animam transform e opacity', () => {
-  for (const [, name, body] of css.matchAll(/@keyframes\s+([\w-]+)\s*\{([\s\S]*?\n\})/g)) {
+  for (const [, name, body] of css.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g)) {
     if (name === 'eq') continue; // equalizador: barras minúsculas de 14x12 px
     assert.doesNotMatch(body, /box-shadow|filter|width|height/, name);
   }

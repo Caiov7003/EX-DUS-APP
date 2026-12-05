@@ -162,7 +162,7 @@ Coleções do Firestore: `users/{uid}` (privada, com o e-mail, como antes), **`p
 
 ## Faixa por link direto de áudio
 
-Em **Playlists** (e dentro de cada playlist) use **+ Adicionar link de áudio**: cole uma URL http/https de um arquivo de áudio (.mp3, .ogg, .wav, .m4a, .flac…), informe o título e, se quiser, o artista. O Êxodus testa o link, guarda só o endereço (nada é enviado) e a faixa entra na playlist. Ela pode ser publicada na aba **Pública** junto com as faixas das bibliotecas livres — tudo só com o Cloud Firestore gratuito, sem Firebase Storage. Publique apenas áudios que você tem o direito de compartilhar; endereços locais/privados não são publicados. Republique o `firestore.rules` no console do Firebase.
+Em **Playlists** (e dentro de cada playlist) use **+ Adicionar link de áudio**: cole uma URL http/https de um arquivo de áudio (.mp3, .ogg, .wav, .m4a, .flac…), informe o título e, se quiser, o artista. O Exôdus testa o link, guarda só o endereço (nada é enviado) e a faixa entra na playlist. Ela pode ser publicada na aba **Pública** junto com as faixas das bibliotecas livres — tudo só com o Cloud Firestore gratuito, sem Firebase Storage. Publique apenas áudios que você tem o direito de compartilhar; endereços locais/privados não são publicados. Republique o `firestore.rules` no console do Firebase.
 
 ## Tema visual
 
@@ -171,3 +171,8 @@ Todo o visual novo fica em `www/theme.css` (carregado depois de `style.css`): fu
 ## Desempenho
 
 O tema não usa `backdrop-filter`, fundo fixo repintando nem animações de `box-shadow`/`filter`: só `transform` e `opacity` animam. Listas longas usam `content-visibility: auto`; as telas Pública e Amigos agrupam as atualizações do Firestore em um redesenho por quadro; o relógio do player só mexe no DOM quando o texto muda e pausa com a tela oculta. No celular (≤ 899 px) o layout é próprio: cabeçalho enxuto, listas em coluna única, player compacto e abas grandes. No PC a barra lateral continua igual.
+
+## Abertura e TV
+
+- **Abertura:** a logo gira e desacelera por 1,7 s e para firme; a tela principal só entra depois disso. Brilho e raios usam só `transform`/`opacity` e somem junto com a abertura.
+- **Botão de TV (ícone de Cast no player):** mostra na TV um bloco preto translúcido com o que está tocando (música, rádio ao vivo ou playlist), e o controle fica sempre no aparelho. Usa o que o ambiente suportar: Chromecast via Presentation API, envio só do áudio (Remote Playback), a janela `cast.html` em outro monitor (PC) ou o bloco na própria tela para espelhar (Transmitir tela / Smart View no Android, Win+K ou Win+P no Windows).

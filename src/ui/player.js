@@ -25,7 +25,7 @@ let suggested = [];     // resultados atuais, usados se tocar sem escolher faixa
 let repeat = false;     // repetir a mesma faixa
 let started = false;    // a faixa atual já começou a tocar
 let mini = false;       // painel recolhido
-const listeners = { track: [], start: [], tick: [] };
+const listeners = { track: [], start: [], tick: [], state: [] };
 
 /** 'track' (escolhida), 'start' (começou a tocar) e 'tick' (posição mudou). */
 export function onPlayer(event, listener) {
@@ -39,6 +39,7 @@ const current = () => queue[index] ?? null;
 function setPlaying(value) {
   const changed = playing !== value;
   playing = value;
+  if (changed) emit('state', value);
   setMediaPlaying(value);
   if (value) {
     failed = false;
@@ -243,6 +244,16 @@ export function playFrom(tracks, startIndex) {
 
 export function setSuggestedTracks(tracks) {
   suggested = [...tracks];
+}
+
+export const isPlaying = () => playing;
+export const queueInfo = () => ({ index: Math.max(index, 0), length: queue.length });
+
+/** Abre o seletor de saída de mídia do navegador (Remote Playback), quando existir. */
+export async function promptRemotePlayback() {
+  if (!audio?.remotePrompt) return false;
+  await audio.remotePrompt();
+  return true;
 }
 
 export function currentTrack() {
