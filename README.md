@@ -163,3 +163,7 @@ Coleções do Firestore: `users/{uid}` (privada, com o e-mail, como antes), **`p
 ## Faixa por link direto de áudio
 
 Em **Playlists** (e dentro de cada playlist) use **+ Adicionar link de áudio**: cole uma URL http/https de um arquivo de áudio (.mp3, .ogg, .wav, .m4a, .flac…), informe o título e, se quiser, o artista. O Êxodus testa o link, guarda só o endereço (nada é enviado) e a faixa entra na playlist. Ela pode ser publicada na aba **Pública** junto com as faixas das bibliotecas livres — tudo só com o Cloud Firestore gratuito, sem Firebase Storage. Publique apenas áudios que você tem o direito de compartilhar; endereços locais/privados não são publicados. Republique o `firestore.rules` no console do Firebase.
+
+## Tema visual
+
+Todo o visual novo fica em `www/theme.css` (carregado depois de `style.css`): fundo em degradê com brilho laranja, superfícies translúcidas, botões em pílula, glow do botão de tocar e da marca, equalizador no item tocando, barra lateral fixa no PC (≥ 900 px) e mini-player flutuante com barra de abas arredondada no celular. Nenhum JavaScript ou ID foi alterado. Capas e avatares em GIF animado funcionam onde a imagem é exibida (`object-fit: cover`).
