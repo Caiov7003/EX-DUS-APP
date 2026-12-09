@@ -1,0 +1,28 @@
+name: LinkedIn Update
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: Texto do post que será publicado no LinkedIn
+        required: true
+        type: string
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Publicar no LinkedIn
+        env:
+          LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+          LINKEDIN_PERSON_URN: ${{ secrets.LINKEDIN_PERSON_URN }}
+          # O texto passa por variável de ambiente (e não direto no comando) para que aspas,
+          # crases ou $( ) digitados no post não sejam interpretados pelo shell.
+          MESSAGE: ${{ github.event.inputs.message }}
+        run: node scripts/post-linkedin.js "$MESSAGE"
