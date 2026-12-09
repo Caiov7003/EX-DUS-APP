@@ -2,6 +2,8 @@
 // Publica um post de texto no perfil do LinkedIn (API ugcPosts). Só usa o fetch nativo do Node 18+.
 // Uso:  LINKEDIN_ACCESS_TOKEN=... LINKEDIN_PERSON_URN=urn:li:person:XXXX node scripts/post-linkedin.js "Texto do post"
 
+import { authorCandidates, parseAuthor } from './linkedin-author.js';
+
 const API_URL = process.env.LINKEDIN_API_URL || 'https://api.linkedin.com/v2/ugcPosts';
 const MAX_CHARS = 3000; // limite do LinkedIn para o texto de um post
 
@@ -19,10 +21,11 @@ if (!rawUrn) fail('defina a variável de ambiente LINKEDIN_PERSON_URN (ex.: urn:
 if (!text) fail('informe o texto do post como argumento. Ex.: node scripts/post-linkedin.js "Olá, LinkedIn!"');
 if (text.length > MAX_CHARS) fail(`o texto tem ${text.length} caracteres; o limite é ${MAX_CHARS}.`);
 
-// Aceita o URN completo ou só o identificador.
-const author = rawUrn.startsWith('urn:li:') ? rawUrn : `urn:li:person:${rawUrn}`;
+const parsed = parseAuthor(rawUrn);
+if (!parsed) fail('LINKEDIN_PERSON_URN inválido. Use urn:li:person:ID ou só o ID (letras, números, - e _).');
+const candidates = authorCandidates(parsed);
 
-const body = {
+const buildBody = author => ({
   author,
   lifecycleState: 'PUBLISHED',
   specificContent: {
@@ -32,9 +35,9 @@ const body = {
     }
   },
   visibility: { 'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC' }
-};
+});
 
-try {
+async function publish(author) {
   const response = await fetch(API_URL, {
     method: 'POST',
     headers: {
@@ -42,10 +45,21 @@ try {
       'Content-Type': 'application/json',
       'X-Restli-Protocol-Version': '2.0.0'
     },
-    body: JSON.stringify(body)
+    body: JSON.stringify(buildBody(author))
   });
-  const raw = await response.text();
+  return { response, raw: await response.text() };
+}
 
+try {
+  let result;
+  for (const [index, author] of candidates.entries()) {
+    console.log(`Tentando autor no formato ${author.split(':')[2]} (${author.length} caracteres)…`);
+    result = await publish(author);
+    // 422 por causa do autor: tenta o outro formato (person <-> member) uma vez.
+    const authorRejected = result.response.status === 422 && result.raw.includes('/author');
+    if (!authorRejected || index === candidates.length - 1) break;
+  }
+  const { response, raw } = result;
   if (!response.ok) {
     const hints = {
       401: 'token inválido ou expirado — gere um novo access token.',
