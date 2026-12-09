@@ -359,9 +359,6 @@
         <button id="btn-add" type="button" aria-label="Adicionar à playlist">
           <svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>
         </button>
-        <button id="btn-cast" type="button" aria-label="Transmitir para a TV">
-          <svg viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10z"/></svg>
-        </button>
         <button id="btn-expand" type="button" aria-label="Expandir o player" hidden>
           <svg viewBox="0 0 24 24"><path d="m12 8 6 6-1.4 1.4L12 10.8l-4.6 4.6L6 14z"/></svg>
         </button>
@@ -408,40 +405,6 @@
     </div>
   </div>
 
-  </div>
-
-  <div id="cast-modal" class="modal" hidden>
-    <div class="sheet">
-      <h3>Transmitir para a TV</h3>
-      <p class="shelf-status">O Exôdus mostra na TV um bloco com o que você está ouvindo (música, rádio ou playlist). Você continua controlando tudo por este aparelho.</p>
-      <p id="cast-status" class="shelf-status" role="status"></p>
-      <div class="cast-actions">
-        <button id="cast-tv" type="button" class="btn" hidden>Escolher TV</button>
-        <button id="cast-audio" type="button" class="btn btn-ghost" hidden>Enviar só o áudio para a TV</button>
-        <button id="cast-window" type="button" class="btn btn-ghost" hidden>Abrir tela da TV (outro monitor)</button>
-        <button id="cast-here" type="button" class="btn btn-ghost">Mostrar o bloco aqui (para espelhar)</button>
-      </div>
-      <ul class="cast-tips">
-        <li><strong>Android:</strong> abra o painel rápido e use <em>Transmitir tela</em> ou <em>Smart View</em>, na mesma rede Wi-Fi da TV. Depois toque em “Mostrar o bloco aqui”.</li>
-        <li><strong>Windows:</strong> pressione <kbd>Win</kbd> + <kbd>K</kbd> para conectar à TV, ou <kbd>Win</kbd> + <kbd>P</kbd> para estender a tela, e arraste a janela da TV para lá.</li>
-      </ul>
-      <button id="cast-close" type="button" class="btn btn-outline">Fechar</button>
-    </div>
-  </div>
-
-  <div id="tv-view" class="tv-view" hidden>
-    <div class="tv-block" role="status" aria-live="polite">
-      <img class="tv-logo" src="assets/logo.png" alt="">
-      <div class="tv-cover" id="tv-cover"><span>♪</span></div>
-      <div class="tv-text">
-        <p id="tv-label" class="tv-label"></p>
-        <h2 id="tv-title" class="tv-title"></h2>
-        <p id="tv-subtitle" class="tv-subtitle"></p>
-        <p id="tv-state" class="tv-state"></p>
-        <div class="tv-bar"><i id="tv-fill"></i></div>
-      </div>
-      <button id="tv-close" type="button" class="btn btn-sm btn-ghost">Fechar</button>
-    </div>
   </div>
 
   <div id="direct-modal" class="modal" hidden>

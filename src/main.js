@@ -12,7 +12,6 @@ import { goOffline, initFriends, refreshSelf, setSocialUser } from './ui/friends
 import { resizeAvatar } from './ui/avatar.js';
 import { initCommunity, setCommunityUser } from './ui/community.js';
 import { initDirect } from './ui/direct.js';
-import { initCast } from './ui/cast.js';
 import { createAudioSearch } from './services/audio-search.js';
 import { initLocal, setLocalUser } from './ui/local.js';
 import { read, write } from './services/storage.js';
@@ -221,7 +220,6 @@ function start() {
   initFriends();
   initCommunity();
   initDirect();
-  initCast();
   initAvatarPicker();
   initGenres({ onSave: handleGenres, onSkip: skipGenres });
   onPlayer('track', track => markPlaying(track?.id));

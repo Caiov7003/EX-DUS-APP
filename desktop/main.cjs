@@ -1,5 +1,6 @@
 // Processo principal do EXÔDUS para Windows (Electron). A interface é a mesma do
 // app Android: www/ é servido localmente e carregado numa janela.
+const os = require('node:os');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -81,12 +82,14 @@ function registerFileProtocol() {
 
 async function createWindow() {
   const port = await lib.listen(lib.createStaticServer(www), PORT);
+  const mica = lib.supportsMica(process.platform, os.release());
   window = new BrowserWindow({
     width: 1100,
     height: 760,
     minWidth: 420,
     minHeight: 640,
-    backgroundColor: '#0D0D0D',
+    // Windows 11: janela com Mica (translúcida). Nas demais versões, fundo escuro sólido.
+    ...(mica ? { backgroundMaterial: 'mica', backgroundColor: '#00000000' } : { backgroundColor: '#0D0D0D' }),
     title: 'EXÔDUS',
     icon: path.join(__dirname, 'build', 'icon.ico'),
     autoHideMenuBar: true,
@@ -99,6 +102,11 @@ async function createWindow() {
     }
   });
   window.removeMenu();
+  if (mica) {
+    window.webContents.on('did-finish-load', () => {
+      window?.webContents.executeJavaScript("document.documentElement.classList.add('native-translucent')").catch(() => {});
+    });
+  }
   window.loadURL(`http://127.0.0.1:${port}/index.html`);
 
   // Links externos (Audius, termos) abrem no navegador, nunca dentro do app.

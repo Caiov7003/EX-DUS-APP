@@ -17,9 +17,21 @@ test('coalesce junta várias chamadas seguidas numa só', async () => {
   assert.equal(runs, 2);
 });
 
-test('tema leve: sem backdrop-filter nem fundo fixo repintando', () => {
-  assert.doesNotMatch(css, /backdrop-filter/);
+test('backdrop-filter só em containers estruturais; nunca em card, item ou painel', () => {
+  const allowed = ['.topbar::before', '.player, .tabs', '.sheet'];
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+  const withBlur = rules.filter(([, , body]) => /backdrop-filter/.test(body));
+  assert.ok(withBlur.length >= 3);
+  for (const [, selector, body] of withBlur) {
+    assert.ok(allowed.includes(selector.trim().split('\n').pop().trim()), `blur fora da lista: ${selector.trim()}`);
+    assert.match(body, /blur\(14px\)/);
+  }
   assert.doesNotMatch(css, /background-attachment:\s*fixed/);
+});
+
+test('painéis e listas ficam semi-translúcidos (preto 0.62 a 0.72)', () => {
+  assert.match(css, /--glass:\s*rgba\(10, 10, 14, 0\.6[0-9]*\)/);
+  assert.match(css, /--glass-strong:\s*rgba\(10, 10, 14, 0\.7[0-2]?\)/);
 });
 
 test('tema leve: keyframes só animam transform e opacity', () => {

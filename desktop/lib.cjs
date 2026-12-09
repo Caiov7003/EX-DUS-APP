@@ -165,7 +165,14 @@ function googleSignIn({ clientId, clientSecret, openBrowser, fetchFn = fetch, ti
   });
 }
 
+/** Mica (janela translúcida) existe a partir do Windows 11 22H2 (build 22621). */
+function supportsMica(platform, release) {
+  if (platform !== 'win32') return false;
+  const build = Number.parseInt(String(release).split('.')[2], 10);
+  return Number.isFinite(build) && build >= 22621;
+}
+
 module.exports = {
-  AUDIO_EXTENSIONS, SCHEME, authUrl, createPkce, createStaticServer, fromFileUrl,
+  AUDIO_EXTENSIONS, supportsMica, SCHEME, authUrl, createPkce, createStaticServer, fromFileUrl,
   googleSignIn, isAudioPath, listen, scanFolder, toFileUrl
 };

@@ -19,6 +19,14 @@ test('caminho do disco vai e volta pelo endereço exodus-file', () => {
   assert.equal(lib.fromFileUrl('exodus-file://outro/x'), null);
 });
 
+test('janela translúcida (Mica) só no Windows 11 22H2 ou mais novo', () => {
+  assert.equal(lib.supportsMica('win32', '10.0.22631'), true);
+  assert.equal(lib.supportsMica('win32', '10.0.22000'), false);
+  assert.equal(lib.supportsMica('win32', '10.0.19045'), false);
+  assert.equal(lib.supportsMica('linux', '6.1.0'), false);
+  assert.equal(lib.supportsMica('win32', 'x'), false);
+});
+
 test('só formatos de áudio são aceitos', () => {
   for (const ok of ['a.MP3', 'a.wav', 'a.flac', 'a.ogg', 'a.opus', 'a.m4a']) assert.ok(lib.isAudioPath(ok), ok);
   for (const no of ['a.exe', 'a.txt', 'senha', 'a.mp3.bat']) assert.ok(!lib.isAudioPath(no), no);

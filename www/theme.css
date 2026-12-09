@@ -9,9 +9,10 @@
 :root {
   --bg: #08080A;
   --surface: rgba(18, 17, 22, 0.94);
-  --card: rgba(24, 24, 30, 0.82);
-  --glass: rgba(24, 24, 30, 0.82);
-  --glass-strong: #15141b;
+  --card: rgba(10, 10, 14, 0.66);
+  --glass: rgba(10, 10, 14, 0.66);
+  --glass-strong: rgba(10, 10, 14, 0.72);
+  --solid: #15141b;
   --border: rgba(255, 255, 255, 0.08);
   --line: 1px solid rgba(255, 255, 255, 0.08);
   --line-hot: rgba(255, 107, 0, 0.55);
@@ -41,10 +42,11 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(1100px 640px at 88% -10%, rgba(255, 107, 0, 0.20), rgba(255, 107, 0, 0.07) 45%, transparent 72%),
-    radial-gradient(900px 600px at -12% 108%, rgba(255, 107, 0, 0.13), rgba(255, 107, 0, 0.04) 50%, transparent 74%),
-    radial-gradient(700px 500px at 45% 55%, rgba(120, 90, 160, 0.07), transparent 70%),
-    linear-gradient(180deg, #08080A 0%, #121116 100%);
+    radial-gradient(900px 620px at 88% -6%, rgba(255, 107, 0, 0.42), rgba(255, 107, 0, 0.14) 48%, transparent 74%),
+    radial-gradient(820px 640px at -8% 104%, rgba(139, 92, 246, 0.34), rgba(139, 92, 246, 0.10) 50%, transparent 76%),
+    radial-gradient(620px 520px at 55% 58%, rgba(88, 100, 140, 0.24), transparent 72%),
+    radial-gradient(520px 420px at 100% 100%, rgba(255, 107, 0, 0.16), transparent 70%),
+    linear-gradient(180deg, #0c0c10 0%, #15141b 100%);
   transform: translateZ(0);
 }
 
@@ -182,7 +184,7 @@ input[type="text"], .row-form > input[type="search"], .chat-form input { height:
   padding: 24px 22px;
   background:
     radial-gradient(420px 220px at 100% 0%, rgba(255, 107, 0, 0.32), transparent 70%),
-    linear-gradient(135deg, rgba(74, 32, 0, 0.6), rgba(24, 24, 30, 0.72) 70%);
+    linear-gradient(135deg, rgba(74, 32, 0, 0.6), rgba(10, 10, 14, 0.5) 70%);
   border-radius: 20px;
 }
 
@@ -222,7 +224,7 @@ input[type="text"], .row-form > input[type="search"], .chat-form input { height:
 
 .item.playing {
   border-color: var(--line-hot);
-  background: linear-gradient(90deg, rgba(255, 107, 0, 0.2), rgba(24, 24, 30, 0.72) 70%);
+  background: linear-gradient(90deg, rgba(255, 107, 0, 0.2), rgba(10, 10, 14, 0.66) 70%);
 }
 
 .card-grid .item, .shelf-list .item { padding: 10px; border-radius: var(--radius); }
@@ -392,7 +394,7 @@ input[type="text"], .row-form > input[type="search"], .chat-form input { height:
 .avatar { box-shadow: 0 0 16px rgba(255, 107, 0, 0.3); }
 .avatar-face { overflow: hidden; background: #1b1a21; }
 .avatar-face img { width: 100%; height: 100%; display: block; }
-.profile-panel { background: var(--glass-strong); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6); }
+.profile-panel { background: var(--solid); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6); }
 
 .modal { background: rgba(4, 4, 6, 0.7); }
 .sheet {
@@ -400,7 +402,7 @@ input[type="text"], .row-form > input[type="search"], .chat-form input { height:
   border: var(--line);
   border-radius: 24px 24px 0 0;
 }
-.toast { background: var(--glass-strong); border: 1px solid var(--line-hot); border-radius: var(--pill); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+.toast { background: var(--solid); border: 1px solid var(--line-hot); border-radius: var(--pill); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
 .lyrics-panel { background: linear-gradient(180deg, rgba(58, 24, 0, 0.92), #0a0a0d 50%); }
 
 /* ---------- 11. Computador: barra lateral fixa ---------- */
@@ -573,7 +575,7 @@ main { contain: style; }
   .hero h2 { font-size: 1.4rem; }
 
   /* listas: coluna única, linha com capa à esquerda, texto no meio e ação à direita */
-  .item { min-height: 64px; padding: 6px 8px 6px 6px; margin-bottom: 6px; background: rgba(24, 24, 30, 0.9); border-radius: 14px; }
+  .item { min-height: 64px; padding: 6px 8px 6px 6px; margin-bottom: 6px; background: rgba(10, 10, 14, 0.66); border-radius: 14px; }
   .item .cover:not(.person) { width: 52px; height: 52px; border-radius: 10px; box-shadow: none; }
   .info strong { font-size: 0.96rem; -webkit-line-clamp: 1; }
   .info span { font-size: 0.82rem; }
@@ -608,12 +610,12 @@ main { contain: style; }
   .btn, .btn-sm { min-height: var(--touch); }
   .btn-sm { padding: 0 16px; }
   .field-row { grid-template-columns: 1fr; }
-  .panel { padding: 14px; margin: 10px 0; background: rgba(24, 24, 30, 0.9); }
+  .panel { padding: 14px; margin: 10px 0; background: rgba(10, 10, 14, 0.66); }
   .field select, .field input[type="text"], input[type="text"], .row-form > input[type="search"], .chat-form input { height: var(--touch); }
 
   /* aba Pública: cartões de playlist em coluna */
   .pl-cover { aspect-ratio: 16 / 7; max-height: 120px; }
-  .pl-card { background: rgba(24, 24, 30, 0.9); }
+  .pl-card { background: rgba(10, 10, 14, 0.66); }
 
   /* player compacto de uma mão só: capa pequena, título, controles; sem painel gigante */
   .bottom { padding: 0 10px calc(env(safe-area-inset-bottom) + 6px); }
@@ -699,73 +701,40 @@ main { contain: style; }
 @keyframes glow-in { from { opacity: 0; transform: scale(0.4); } to { opacity: 0.8; transform: scale(1); } }
 @keyframes glow-pulse { 0%, 100% { opacity: 0.6; transform: scale(0.95); } 50% { opacity: 1; transform: scale(1.08); } }
 
-/* ---------- 16. Botão de TV e bloco da TV ---------- */
-#btn-cast { color: var(--muted); }
-#btn-cast:hover { color: var(--accent-light); }
-
-.cast-actions { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 4px; }
-.cast-actions .btn { width: 100%; margin: 0; }
-.cast-tips { list-style: none; display: grid; gap: 8px; margin: 14px 0 4px; color: var(--muted); font-size: 0.86rem; line-height: 1.4; }
-.cast-tips strong { color: var(--text); }
-.cast-tips kbd { padding: 1px 6px; font: inherit; font-size: 0.8rem; background: rgba(255, 255, 255, 0.08); border: var(--line); border-radius: 6px; }
-
-.tv-view {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: var(--bottom-height, 0px);
-  left: var(--side, 0px);
-  z-index: 9;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: rgba(0, 0, 0, 0.55);
-}
-
-.tv-block {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  width: min(100%, 920px);
-  padding: 24px 24px 64px;
-  background: rgba(0, 0, 0, 0.68);
-  border: var(--line);
-  border-radius: 24px;
-}
-
-.tv-logo { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border-radius: 50%; }
-.tv-cover {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: clamp(88px, 22vw, 180px);
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 18px;
-  background: linear-gradient(135deg, #7A3200, #24110A);
-  font-size: 2.6rem;
-  color: var(--accent-light);
-}
-.tv-cover img { width: 100%; height: 100%; object-fit: cover; }
-.tv-text { flex: 1; min-width: 0; }
-.tv-label { color: var(--accent-light); font-weight: 700; font-size: 0.9rem; }
-.tv-title { margin: 4px 0 2px; font-size: clamp(1.2rem, 3.4vw, 2.2rem); line-height: 1.15; overflow-wrap: anywhere; }
-.tv-subtitle { color: var(--muted); overflow-wrap: anywhere; }
-.tv-state { margin-top: 8px; color: var(--accent); font-weight: 700; font-size: 0.9rem; }
-.tv-bar { height: 6px; margin-top: 12px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, 0.16); }
-.tv-bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); transition: transform 0.9s linear; }
-#tv-close { position: absolute; right: 14px; bottom: 14px; }
-
-@media (max-width: 899px) {
-  .tv-view { left: 0; }
-  .tv-block { flex-direction: column; text-align: center; padding: 22px 18px 64px; }
-  .bottom.mini #btn-cast { display: none; }
-  .bottom:not(.mini) .controls { padding: 0 2px; }
-}
-
 /* ---------- 17. Espaçamento em "Suas playlists" ---------- */
 #playlist-form { margin-bottom: 4px; }
 #btn-add-link { margin: 18px 0 10px; }
 #btn-add-link-detail { margin-top: 18px; }
 @media (min-width: 900px) { #btn-add-link { margin-top: 22px; } }
+
+/* ---------- 18. Translucidez: blur só nos containers estruturais fixos ---------- */
+/* Card, item de lista e painel NUNCA usam backdrop-filter (ver tests/perf.test.js). */
+.topbar { background: none; isolation: isolate; border-bottom: 0; }
+.topbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(10, 10, 14, 0.62);
+  border-bottom: var(--line);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.player, .tabs {
+  background: rgba(10, 10, 14, 0.7);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.sheet {
+  background: rgba(10, 10, 14, 0.72);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.modal { background: rgba(4, 4, 6, 0.5); }
+@media (min-width: 900px) {
+  .tabs { background: rgba(10, 10, 14, 0.68); }
+}
+
+/* Janela translúcida do Windows 11 (Mica): a camada interna continua como garantia. */
+html.native-translucent, html.native-translucent body { background: transparent; }
+html.native-translucent body::before { opacity: 0.82; }
